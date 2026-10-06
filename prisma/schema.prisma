@@ -8,77 +8,89 @@ datasource db {
 }
 
 
-model Etudiant {
-  id         String          @id @default(uuid())
-  nom        String
-  courriel   String          @unique
-  motDePasse String
-
-  classes    Classe[]        @relation("EtudiantClasse")
-  sessions   SessionExamen[]
-}
-
-model Classe {
-  id               String     @id @default(uuid())
-  nom              String
-  sessionTrimestre String
-
-  etudiants        Etudiant[] @relation("EtudiantClasse")
-  examens          Examen[]
-}
-
-model Examen {
-  id                   String               @id @default(uuid())
-  nom                  String
-  dateDebut            DateTime
-  dateFin              DateTime
-  dureeMinutes         Int
-  tentativesAutorisees Int                  @default(1)
-
-  classeId             String
-  classe               Classe               @relation(fields: [classeId], references: [id], onDelete: Cascade)
-  configuration        ConfigurationExamen?
-  sessions             SessionExamen[]
-}
-
-model ConfigurationExamen {
-  id                     String @id @default(uuid())
-  sitesBloques           Json
-  applicationsAutorisees Json
-  serveurException       String
-
-  examenId               String @unique
-  examen                 Examen @relation(fields: [examenId], references: [id], onDelete: Cascade)
-}
-
-enum StatutSession {
-  NON_DEMARRE
-  EN_COURS
-  TERMINE
-}
-
-model SessionExamen {
-  id               String        @id @default(uuid())
-  statut           StatutSession @default(NON_DEMARRE)
-  horodatageDebut  DateTime?
-  horodatageFin    DateTime?
-  dernierHeartbeat DateTime?
-
-  examenId         String
-  examen           Examen        @relation(fields: [examenId], references: [id], onDelete: Cascade)
-  etudiantId       String
-  etudiant         Etudiant      @relation(fields: [etudiantId], references: [id], onDelete: Cascade)
-  logs             LogEvenement[]
-}
-
-model LogEvenement {
+model Student {
   id         String        @id @default(uuid())
-  horodatage DateTime      @default(now())
+  name       String
+  email      String        @unique
+  password   String
+
+  classes    Class[]       @relation("student_class")
+  sessions   ExamSession[]
+
+  @@map("student")
+}
+
+model Class {
+  id               String    @id @default(uuid())
+  name             String
+  term_session     String
+
+  students         Student[] @relation("student_class")
+  exams            Exam[]
+
+  @@map("class")
+}
+
+model Exam {
+  id                 String             @id @default(uuid())
+  name               String
+  start_date         DateTime
+  end_date           DateTime
+  duration_minutes   Int
+  allowed_attempts   Int                @default(1)
+
+  class_id           String
+  class              Class              @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  configuration      ExamConfiguration?
+  sessions           ExamSession[]
+
+  @@map("exam")
+}
+
+model ExamConfiguration {
+  id                   String @id @default(uuid())
+  blocked_sites        Json
+  allowed_apps         Json
+  server_exception_url String
+
+  exam_id              String @unique
+  exam                 Exam   @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+
+  @@map("exam_configuration")
+}
+
+enum SessionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("session_status")
+}
+
+model ExamSession {
+  id               String        @id @default(uuid())
+  status           SessionStatus @default(NOT_STARTED)
+  start_time       DateTime?
+  end_time         DateTime?
+  last_heartbeat   DateTime?
+
+  exam_id          String
+  exam             Exam          @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student_id       String
+  student          Student       @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  logs             EventLog[]
+
+  @@map("exam_session")
+}
+
+model EventLog {
+  id         String      @id @default(uuid())
+  timestamp  DateTime    @default(now())
   type       String
   detail     Json
 
-  sessionId  String
-  session    SessionExamen @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  session_id String
+  session    ExamSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
-  @@index([sessionId, horodatage])
+  @@map("event_log")
 }
