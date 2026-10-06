@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/prisma"
@@ -10,4 +5,80 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+
+model Etudiant {
+  id         String          @id @default(uuid())
+  nom        String
+  courriel   String          @unique
+  motDePasse String
+
+  classes    Classe[]        @relation("EtudiantClasse")
+  sessions   SessionExamen[]
+}
+
+model Classe {
+  id               String     @id @default(uuid())
+  nom              String
+  sessionTrimestre String
+
+  etudiants        Etudiant[] @relation("EtudiantClasse")
+  examens          Examen[]
+}
+
+model Examen {
+  id                   String               @id @default(uuid())
+  nom                  String
+  dateDebut            DateTime
+  dateFin              DateTime
+  dureeMinutes         Int
+  tentativesAutorisees Int                  @default(1)
+
+  classeId             String
+  classe               Classe               @relation(fields: [classeId], references: [id], onDelete: Cascade)
+  configuration        ConfigurationExamen?
+  sessions             SessionExamen[]
+}
+
+model ConfigurationExamen {
+  id                     String @id @default(uuid())
+  sitesBloques           Json
+  applicationsAutorisees Json
+  serveurException       String
+
+  examenId               String @unique
+  examen                 Examen @relation(fields: [examenId], references: [id], onDelete: Cascade)
+}
+
+enum StatutSession {
+  NON_DEMARRE
+  EN_COURS
+  TERMINE
+}
+
+model SessionExamen {
+  id               String        @id @default(uuid())
+  statut           StatutSession @default(NON_DEMARRE)
+  horodatageDebut  DateTime?
+  horodatageFin    DateTime?
+  dernierHeartbeat DateTime?
+
+  examenId         String
+  examen           Examen        @relation(fields: [examenId], references: [id], onDelete: Cascade)
+  etudiantId       String
+  etudiant         Etudiant      @relation(fields: [etudiantId], references: [id], onDelete: Cascade)
+  logs             LogEvenement[]
+}
+
+model LogEvenement {
+  id         String        @id @default(uuid())
+  horodatage DateTime      @default(now())
+  type       String
+  detail     Json
+
+  sessionId  String
+  session    SessionExamen @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, horodatage])
 }
