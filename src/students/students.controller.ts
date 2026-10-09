@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import {Controller, Get, Post, Body, Param, Delete} from '@nestjs/common';
 import { StudentsService } from './students.service';
 
 @Controller('students')
@@ -18,5 +18,11 @@ export class StudentsController {
     @Post()
     async createStudent(@Body() body: { name: string; email: string; password: string }) {
         return this.studentsService.createStudent(body);
+    }
+
+
+    @Delete(':id')
+    async deleteStudent(@Param('id') id: string) {
+        return this.studentsService.deleteStudent(id)
     }
 }
