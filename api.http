@@ -1,0 +1,68 @@
+### Test Root Endpoint (Public)
+GET http://localhost:3000/
+Accept: application/json
+
+###
+
+### 1. Test Unauthenticated Access to Students (Should return 401 Unauthorized)
+GET http://localhost:3000/students
+Accept: application/json
+
+###
+
+### 2. Login as Student (POST /auth/login)
+# @name loginStudent
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "student0@example.edu",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("auth_token", response.body.access_token);
+%}
+
+###
+
+### 3. Login as Teacher (POST /auth/login)
+# @name loginTeacher
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "prof.dupont@example.edu",
+  "password": "password123"
+}
+
+> {%
+    client.global.set("teacher_token", response.body.access_token);
+%}
+
+###
+
+### 4. Get Current Profile (Protected Route)
+GET http://localhost:3000/auth/profile
+Authorization: Bearer {{auth_token}}
+Accept: application/json
+
+###
+
+### 5. Get All Students (Protected Route - With Valid Token)
+GET http://localhost:3000/students
+Authorization: Bearer {{auth_token}}
+Accept: application/json
+
+###
+
+### 6. Create New Student (Protected Route)
+POST http://localhost:3000/students
+Authorization: Bearer {{teacher_token}}
+Content-Type: application/json
+
+{
+  "name": "Jean Tremblay",
+  "email": "jean.tremblay@example.edu",
+  "password": "securepassword456"
+}
