@@ -20,9 +20,7 @@ Content-Type: application/json
   "password": "password123"
 }
 
-> {%
-    client.global.set("auth_token", response.body.access_token);
-%}
+@auth_token = {{loginStudent.response.body.access_token}}
 
 ###
 
@@ -36,9 +34,7 @@ Content-Type: application/json
   "password": "password123"
 }
 
-> {%
-    client.global.set("teacher_token", response.body.access_token);
-%}
+@teacher_token = {{loginTeacher.response.body.access_token}}
 
 ###
 
