@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -32,12 +32,20 @@ export class StudentsService {
         });
 
         if (!student) {
-            throw new NotFoundException(`Student with ID ${id} not found`);
+            throw new NotFoundException(`Aucun étudiant trouvé avec l'identifiant ${id}`);
         }
         return student;
     }
 
     async createStudent(data: { name: string; email: string; password: string }) {
+        const existing = await this.prisma.user.findUnique({
+            where: { email: data.email },
+        });
+
+        if (existing) {
+            throw new ConflictException(`Le courriel ${data.email} est déjà utilisé`);
+        }
+
         const hashedPassword = await bcrypt.hash(data.password, 10);
         return this.prisma.user.create({
             data: {
@@ -62,7 +70,7 @@ export class StudentsService {
         });
 
         if (!existing) {
-            throw new NotFoundException(`Student with ID ${id} not found`);
+            throw new NotFoundException(`Aucun étudiant trouvé avec l'identifiant ${id}`);
         }
 
         return this.prisma.user.delete({

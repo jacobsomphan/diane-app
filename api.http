@@ -51,7 +51,7 @@ Accept: application/json
 
 ### 5. Get All Students (Protected Route - With Valid Token)
 GET http://localhost:3000/students
-Authorization: Bearer {{auth_token}}
+Authorization: Bearer {{teacher_token}}
 Accept: application/json
 
 ###

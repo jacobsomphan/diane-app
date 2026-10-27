@@ -1,6 +1,9 @@
 import {Controller, Get, Post, Body, Param, Delete} from '@nestjs/common';
 import { StudentsService } from './students.service';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { Roles } from '../auth/decorators/roles.decorator';
 
+@Roles('TEACHER')
 @Controller('students')
 export class StudentsController {
     constructor(private readonly studentsService: StudentsService) {}
@@ -16,7 +19,7 @@ export class StudentsController {
     }
 
     @Post()
-    async createStudent(@Body() body: { name: string; email: string; password: string }) {
+    async createStudent(@Body() body: CreateStudentDto) {
         return this.studentsService.createStudent(body);
     }
 
