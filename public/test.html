@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page de test</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f7; color: #1f2937; }
+        header { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 28px 16px 56px; text-align: center; }
+        header h1 { margin: 0 0 4px; font-size: 1.6rem; }
+        header p { margin: 0; opacity: 0.85; }
+        main { max-width: 900px; margin: -32px auto 40px; padding: 0 16px; }
+        .carte { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08); margin-bottom: 16px; }
+        .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .grille .carte { margin-bottom: 0; }
+        h2 { margin: 0 0 12px; font-size: 1.05rem; color: #1e3a8a; }
+        #onglets { display: flex; gap: 6px; background: #e5e7eb; padding: 4px; border-radius: 10px; margin: 0 0 16px; }
+        #onglets button { flex: 1; background: transparent; color: #4b5563; }
+        #onglets button.actif { background: white; color: #1e3a8a; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+        #connexion { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        label { flex: 1; min-width: 200px; font-size: 0.85rem; color: #6b7280; }
+        input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
+        input:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+        button { border: 0; border-radius: 8px; padding: 10px 16px; font-size: 0.95rem; cursor: pointer; }
+        button[type='submit'] { background: #2563eb; color: white; }
+        button[type='submit']:hover { background: #1d4ed8; }
+        ul { list-style: none; margin: 0; padding: 0; }
+        li { margin-bottom: 6px; }
+        li button { width: 100%; text-align: left; background: #f3f4f6; }
+        li button:hover { background: #dbeafe; }
+        li button.actif { background: #2563eb; color: white; }
+        #utilisateur { color: #047857; font-weight: 600; margin: 12px 0 0; }
+        #message { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin: 12px 0 0; }
+        #utilisateur:empty, #message:empty { display: none; }
+        pre { margin: 0; font-family: inherit; line-height: 1.8; white-space: pre-wrap; }
+        #sectionEtudiants { margin-top: 16px; }
+        #etudiants { columns: 2 260px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Surveillance d'examen</h1>
+        <p>Page de test</p>
+    </header>
+
+    <main>
+        <div class="carte">
+            <p id="onglets">
+                <button type="button" id="ongletEtudiant" class="actif">Étudiant</button>
+                <button type="button" id="ongletEnseignant">Enseignant</button>
+            </p>
+
+            <form id="connexion">
+                <label>Courriel<input type="email" id="courriel" value="student0@example.edu" required></label>
+                <label>Mot de passe<input type="password" id="motDePasse" value="password123" required></label>
+                <button type="submit">Se connecter</button>
+            </form>
+
+            <p id="utilisateur"></p>
+            <p id="message"></p>
+        </div>
+
+        <div class="grille">
+            <section class="carte">
+                <h2>Classes</h2>
+                <ul id="classes"></ul>
+            </section>
+            <section class="carte">
+                <h2>Examens</h2>
+                <ul id="examens"></ul>
+            </section>
+            <section class="carte">
+                <h2>Configuration</h2>
+                <pre id="configuration"></pre>
+            </section>
+        </div>
+
+        <section class="carte" id="sectionEtudiants" hidden>
+            <h2>Liste des étudiants</h2>
+            <ul id="etudiants"></ul>
+        </section>
+    </main>
+
+    <script>
+        let jeton = '';
+        let role = 'STUDENT';
+
+        const element = (id) => document.getElementById(id);
+
+        const vider = (...ids) => ids.forEach((id) => element(id).textContent = '');
+
+        async function appeler(chemin, options = {}) {
+            vider('message');
+            const reponse = await fetch(chemin, {
+                ...options,
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+            });
+            const donnees = await reponse.json();
+            if (!reponse.ok) {
+                element('message').textContent = `Erreur ${reponse.status} : ${[donnees.message].flat().join(', ')}`;
+                return null;
+            }
+            return donnees;
+        }
+
+        function ajouterBouton(liste, texte, action) {
+            const ligne = document.createElement('li');
+            const bouton = document.createElement('button');
+            bouton.textContent = texte;
+            bouton.addEventListener('click', () => {
+                element(liste).querySelectorAll('button').forEach((b) => b.className = '');
+                bouton.className = 'actif';
+                action();
+            });
+            ligne.appendChild(bouton);
+            element(liste).appendChild(ligne);
+        }
+
+        async function afficherConfiguration(examen) {
+            vider('configuration');
+            const config = await appeler(`/exams/${examen.id}/config`);
+            if (config) {
+                element('configuration').textContent = [
+                    `Examen : ${examen.name}`,
+                    `Durée : ${config.duration_minutes} minutes`,
+                    `Sites bloqués : ${config.blocked_sites.join(', ')}`,
+                    `Applications autorisées : ${config.allowed_apps.join(', ')}`,
+                ].join('\n');
+            }
+        }
+
+        async function afficherExamens(classe) {
+            vider('examens', 'configuration');
+            const examens = await appeler(`/classes/${classe.id}/exams`);
+            examens?.forEach((examen) => ajouterBouton('examens', examen.name, () => afficherConfiguration(examen)));
+        }
+
+        function choisirOnglet(nouveauRole) {
+            role = nouveauRole;
+            jeton = '';
+            const enseignant = role === 'TEACHER';
+            element('ongletEtudiant').className = enseignant ? '' : 'actif';
+            element('ongletEnseignant').className = enseignant ? 'actif' : '';
+            element('courriel').value = enseignant ? 'prof.dupont@example.edu' : 'student0@example.edu';
+            element('motDePasse').value = 'password123';
+            element('sectionEtudiants').hidden = !enseignant;
+            vider('utilisateur', 'message', 'classes', 'examens', 'configuration', 'etudiants');
+        }
+
+        element('ongletEtudiant').addEventListener('click', () => choisirOnglet('STUDENT'));
+        element('ongletEnseignant').addEventListener('click', () => choisirOnglet('TEACHER'));
+
+        element('connexion').addEventListener('submit', async (evenement) => {
+            evenement.preventDefault();
+            jeton = '';
+            vider('utilisateur', 'classes', 'examens', 'configuration', 'etudiants');
+
+            const session = await appeler('/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({ email: element('courriel').value, password: element('motDePasse').value }),
+            });
+            if (!session) {
+                return;
+            }
+            if (session.user.role !== role) {
+                element('message').textContent = 'Ce compte ne correspond pas à l\'onglet choisi';
+                return;
+            }
+
+            jeton = session.access_token;
+            element('utilisateur').textContent = `Connecté : ${session.user.name}`;
+
+            const classes = await appeler('/classes');
+            classes?.forEach((classe) => ajouterBouton('classes', classe.name, () => afficherExamens(classe)));
+
+            if (role === 'TEACHER') {
+                const etudiants = await appeler('/students');
+                etudiants?.forEach((etudiant) => {
+                    const ligne = document.createElement('li');
+                    ligne.textContent = `${etudiant.name} (${etudiant.email})`;
+                    element('etudiants').appendChild(ligne);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
