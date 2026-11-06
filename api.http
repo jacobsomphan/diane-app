@@ -84,3 +84,36 @@ Content-Type: application/json
 ### 10. Supprimer l'étudiant créé à la requête 8. Résultat attendu du test : 200
 DELETE http://localhost:3000/students/{{nouvelEtudiant.response.body.$.id}}
 Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 11. Voir ses classes (étudiant). Résultat attendu du test : 200
+# @name mesClasses
+GET http://localhost:3000/classes
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 12. Voir les examens en cours d'une classe (étudiant). Résultat attendu du test : 200
+# @name examensEtudiant
+GET http://localhost:3000/classes/{{mesClasses.response.body.$[1].id}}/exams
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 13. Voir la configuration de l'examen de démonstration (étudiant). Résultat attendu du test : 200
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/config
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 14. Voir tous les examens de la classe (enseignant). Résultat attendu du test : 200
+# @name examensEnseignant
+GET http://localhost:3000/classes/{{mesClasses.response.body.$[1].id}}/exams
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 15. Voir la configuration d'un examen pas encore commencé (étudiant). Résultat attendu du test : 403
+GET http://localhost:3000/exams/{{examensEnseignant.response.body.$[1].id}}/config
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
