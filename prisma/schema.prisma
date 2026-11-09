@@ -75,17 +75,19 @@ enum SessionStatus {
 }
 
 model ExamSession {
-  id               String        @id @default(uuid())
-  status           SessionStatus @default(NOT_STARTED)
-  start_time       DateTime?
-  end_time         DateTime?
-  last_heartbeat   DateTime?
+  id                String        @id @default(uuid())
+  status            SessionStatus @default(NOT_STARTED)
+  start_time        DateTime?
+  end_time          DateTime?
+  last_heartbeat    DateTime?
+  expected_end_time DateTime?
+  session_token     String?
 
-  exam_id          String
-  exam             Exam          @relation(fields: [exam_id], references: [id], onDelete: Cascade)
-  student_id       String
-  student          User          @relation(fields: [student_id], references: [id], onDelete: Cascade)
-  logs             EventLog[]
+  exam_id           String
+  exam              Exam          @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student_id        String
+  student           User          @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  logs              EventLog[]
 
   @@map("exam_session")
 }
