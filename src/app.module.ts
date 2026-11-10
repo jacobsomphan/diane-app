@@ -7,9 +7,10 @@ import { AuthModule } from './auth/auth.module';
 import { StudentsModule } from './students/students.module';
 import { ExamsModule } from './exams/exams.module';
 import { ClassesModule } from './classes/classes.module';
+import { SessionsModule } from './sessions/sessions.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule],
+  imports: [PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule],
   controllers: [AppController],
   providers: [
     AppService,

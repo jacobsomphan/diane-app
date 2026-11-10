@@ -6,6 +6,7 @@ import { ExamsService } from './exams.service';
 @Module({
   imports: [PrismaModule],
   controllers: [ExamsController],
-  providers: [ExamsService]
+  providers: [ExamsService],
+  exports: [ExamsService]
 })
 export class ExamsModule {}

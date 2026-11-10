@@ -14,7 +14,7 @@ describe('ExamsService', () => {
     allowed_attempts: 1,
     configuration: { blocked_sites: ['a.com'], allowed_apps: ['VS Code'], server_exception_url: 'https://x' },
     class: { students: [{ id: 's1' }] },
-    sessions: [] as { status: string }[],
+    sessions: [] as { status: string; expected_end_time?: Date }[],
     ...changes,
   });
 
@@ -48,7 +48,8 @@ describe('ExamsService', () => {
   });
 
   it('permet de reprendre une session en cours', async () => {
-    const service = serviceFor(exam({ sessions: [{ status: 'IN_PROGRESS' }] }));
+    const sessions = [{ status: 'IN_PROGRESS', expected_end_time: new Date(Date.now() + hour) }];
+    const service = serviceFor(exam({ sessions }));
 
     await expect(service.getConfiguration('e1', student)).resolves.toBeDefined();
   });

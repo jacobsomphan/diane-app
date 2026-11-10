@@ -7,12 +7,28 @@ export class ExamsService {
     constructor(private prisma: PrismaService) {}
 
     async getConfiguration(examId: string, user: AuthUser) {
+        const exam = await this.getAccessibleExam(examId, user);
+        const { blocked_sites, allowed_apps, server_exception_url } = exam.configuration;
+
+        return {
+            exam_id: exam.id,
+            duration_minutes: exam.duration_minutes,
+            blocked_sites,
+            allowed_apps,
+            server_exception_url,
+        };
+    }
+
+    async getAccessibleExam(examId: string, user: AuthUser) {
         const exam = await this.prisma.exam.findUnique({
             where: { id: examId },
             include: {
                 configuration: true,
                 class: { select: { students: { where: { id: user.id }, select: { id: true } } } },
-                sessions: { where: { student_id: user.id }, select: { status: true } },
+                sessions: {
+                    where: { student_id: user.id },
+                    select: { id: true, status: true, expected_end_time: true },
+                },
             },
         });
 
@@ -30,9 +46,11 @@ export class ExamsService {
                 throw new ForbiddenException('L\'examen n\'est pas disponible en ce moment');
             }
 
-            const inProgress = exam.sessions.some((s) => s.status === 'IN_PROGRESS');
-            const used = exam.sessions.filter((s) => s.status === 'COMPLETED').length;
-            if (!inProgress && used >= exam.allowed_attempts) {
+            const active = exam.sessions.find(
+                (x) => x.status === 'IN_PROGRESS' && x.expected_end_time !== null && x.expected_end_time > now,
+            );
+            const used = exam.sessions.filter((x) => x.status !== 'NOT_STARTED').length;
+            if (!active && used >= exam.allowed_attempts) {
                 throw new ForbiddenException('Le nombre de tentatives autorisées est atteint');
             }
         }
@@ -41,14 +59,6 @@ export class ExamsService {
             throw new NotFoundException('Aucune configuration pour cet examen');
         }
 
-        const { blocked_sites, allowed_apps, server_exception_url } = exam.configuration;
-
-        return {
-            exam_id: exam.id,
-            duration_minutes: exam.duration_minutes,
-            blocked_sites,
-            allowed_apps,
-            server_exception_url,
-        };
+        return { ...exam, configuration: exam.configuration };
     }
 }
