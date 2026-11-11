@@ -1,4 +1,4 @@
-import { Controller, Param, Post, Request } from '@nestjs/common';
+import { Controller, Headers, HttpCode, Param, Post, Request } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { SessionsService } from './sessions.service';
@@ -11,5 +11,27 @@ export class SessionsController {
     @Post('exams/:examId/sessions')
     async start(@Param('examId') examId: string, @Request() req: { user: AuthUser }) {
         return this.sessionsService.start(examId, req.user);
+    }
+
+    @Roles('STUDENT')
+    @HttpCode(200)
+    @Post('sessions/:sessionId/heartbeat')
+    async heartbeat(
+        @Param('sessionId') sessionId: string,
+        @Headers('x-session-token') token: string | undefined,
+        @Request() req: { user: AuthUser },
+    ) {
+        return this.sessionsService.heartbeat(sessionId, token, req.user);
+    }
+
+    @Roles('STUDENT')
+    @HttpCode(200)
+    @Post('sessions/:sessionId/end')
+    async end(
+        @Param('sessionId') sessionId: string,
+        @Headers('x-session-token') token: string | undefined,
+        @Request() req: { user: AuthUser },
+    ) {
+        return this.sessionsService.end(sessionId, token, req.user);
     }
 }

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import type { AuthUser } from '../auth/auth-user';
 import { ExamsService } from '../exams/exams.service';
@@ -61,5 +61,56 @@ export class SessionsService {
             }
             throw error;
         }
+    }
+
+    async heartbeat(sessionId: string, token: string | undefined, user: AuthUser) {
+        const session = await this.getOpenSession(sessionId, token, user);
+        const now = new Date();
+
+        if (session.expected_end_time && now >= session.expected_end_time) {
+            return this.close(sessionId, session.expected_end_time);
+        }
+
+        await this.prisma.examSession.update({
+            where: { id: sessionId },
+            data: { last_heartbeat: now },
+        });
+
+        return { status: session.status, expected_end_time: session.expected_end_time };
+    }
+
+    async end(sessionId: string, token: string | undefined, user: AuthUser) {
+        const session = await this.getOpenSession(sessionId, token, user);
+        const now = new Date();
+        const expired = session.expected_end_time && now >= session.expected_end_time;
+
+        return this.close(sessionId, expired ? session.expected_end_time! : now);
+    }
+
+    private async getOpenSession(sessionId: string, token: string | undefined, user: AuthUser) {
+        const session = await this.prisma.examSession.findUnique({ where: { id: sessionId } });
+
+        if (!session) {
+            throw new NotFoundException('Session introuvable');
+        }
+
+        if (session.student_id !== user.id || !token || session.session_token !== hashToken(token)) {
+            throw new ForbiddenException('Vous n\'avez pas accès à cette session');
+        }
+
+        if (session.status !== 'IN_PROGRESS') {
+            throw new ConflictException('La session est terminée');
+        }
+
+        return session;
+    }
+
+    private async close(sessionId: string, end_time: Date) {
+        await this.prisma.examSession.update({
+            where: { id: sessionId },
+            data: { status: 'COMPLETED', end_time },
+        });
+
+        return { status: 'COMPLETED' as const, end_time };
     }
 }

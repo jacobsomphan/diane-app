@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { hashToken, SessionsService } from './sessions.service';
 
@@ -73,4 +73,66 @@ describe('SessionsService', () => {
 
     await expect(service.start('e1', student)).rejects.toThrow(ConflictException);
   });
+
+  const open = (changes: object = {}) => ({
+    id: 'x1',
+    student_id: 's1',
+    status: 'IN_PROGRESS',
+    session_token: hashToken('jeton'),
+    expected_end_time: new Date(Date.now() + 5 * minute),
+    ...changes,
+  });
+
+  const serviceFor = (session: object | null) => {
+    const update = jest.fn().mockResolvedValue({});
+    const findUnique = jest.fn().mockResolvedValue(session);
+    const service = new SessionsService({ examSession: { findUnique, update } } as never, {} as never);
+    return { service, update };
+  };
+
+  it('enregistre un signal de présence', async () => {
+    const { service, update } = serviceFor(open());
+
+    await expect(service.heartbeat('x1', 'jeton', student)).resolves.toMatchObject({ status: 'IN_PROGRESS' });
+    expect(update.mock.calls[0][0].data.last_heartbeat).toBeInstanceOf(Date);
+  });
+
+  it('clôture la session au signal de présence si le temps est écoulé', async () => {
+    const expected_end_time = new Date(Date.now() - minute);
+    const { service } = serviceFor(open({ expected_end_time }));
+
+    await expect(service.heartbeat('x1', 'jeton', student)).resolves.toEqual({
+      status: 'COMPLETED',
+      end_time: expected_end_time,
+    });
+  });
+
+  it('clôture la session à la demande de l\'étudiant', async () => {
+    const { service, update } = serviceFor(open());
+
+    await expect(service.end('x1', 'jeton', student)).resolves.toMatchObject({ status: 'COMPLETED' });
+    expect(update.mock.calls[0][0].data.status).toBe('COMPLETED');
+  });
+
+  it.each([
+    ['d\'un autre étudiant', open({ student_id: 's2' }), 'jeton'],
+    ['avec un mauvais jeton', open(), 'autre'],
+    ['sans jeton', open(), undefined],
+  ])('refuse une session %s', async (_, session, token) => {
+    const { service, update } = serviceFor(session);
+
+    await expect(service.heartbeat('x1', token, student)).rejects.toThrow(ForbiddenException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('refuse une session introuvable', async () => {
+    await expect(serviceFor(null).service.end('x1', 'jeton', student)).rejects.toThrow(NotFoundException);
+  });
+
+  it('refuse une session déjà terminée', async () => {
+    const { service } = serviceFor(open({ status: 'COMPLETED' }));
+
+    await expect(service.heartbeat('x1', 'jeton', student)).rejects.toThrow(ConflictException);
+  });
+
 });
