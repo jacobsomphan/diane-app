@@ -39,7 +39,8 @@ export class SessionsService {
         }
 
         const durationEnd = new Date(now.getTime() + exam.duration_minutes * 60 * 1000);
-        const expected_end_time = durationEnd < exam.end_date ? durationEnd : exam.end_date;
+        const expected_end_time =
+            user.role === 'TEACHER' || durationEnd < exam.end_date ? durationEnd : exam.end_date;
 
         try {
             const session = await this.prisma.examSession.create({

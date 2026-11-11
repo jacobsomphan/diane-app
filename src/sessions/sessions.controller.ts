@@ -7,13 +7,13 @@ import { SessionsService } from './sessions.service';
 export class SessionsController {
     constructor(private readonly sessionsService: SessionsService) {}
 
-    @Roles('STUDENT')
+    @Roles('STUDENT', 'TEACHER')
     @Post('exams/:examId/sessions')
     async start(@Param('examId') examId: string, @Request() req: { user: AuthUser }) {
         return this.sessionsService.start(examId, req.user);
     }
 
-    @Roles('STUDENT')
+    @Roles('STUDENT', 'TEACHER')
     @HttpCode(200)
     @Post('sessions/:sessionId/heartbeat')
     async heartbeat(
@@ -24,7 +24,7 @@ export class SessionsController {
         return this.sessionsService.heartbeat(sessionId, token, req.user);
     }
 
-    @Roles('STUDENT')
+    @Roles('STUDENT', 'TEACHER')
     @HttpCode(200)
     @Post('sessions/:sessionId/end')
     async end(

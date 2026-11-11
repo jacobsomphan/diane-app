@@ -16,6 +16,7 @@ describe('Sessions d\'examen (e2e)', () => {
     users = [
       { id: 's1', name: 'Student', email: 'student@example.edu', password, role: 'STUDENT' },
       { id: 't1', name: 'Teacher', email: 'teacher@example.edu', password, role: 'TEACHER' },
+      { id: 't2', name: 'Other', email: 'other@example.edu', password, role: 'TEACHER' },
     ];
 
     const prisma = {
@@ -23,7 +24,20 @@ describe('Sessions d\'examen (e2e)', () => {
         findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
           users.find((u) => u.id === where.id || u.email === where.email) ?? null,
       },
+      exam: {
+        findUnique: async ({ include }: { include: { class: { select: { students: { where: { id: string } } } } } }) => ({
+          id: 'e1',
+          start_date: new Date(Date.now() - 60000),
+          end_date: new Date(Date.now() + 60000),
+          duration_minutes: 30,
+          allowed_attempts: 1,
+          configuration: {},
+          class: { students: include.class.select.students.where.id === 't2' ? [] : [{ id: 't1' }] },
+          sessions: [],
+        }),
+      },
       examSession: {
+        create: async () => ({ id: 'x2' }),
         findUnique: async () => ({
           id: 'x1',
           student_id: 's1',
@@ -68,12 +82,15 @@ describe('Sessions d\'examen (e2e)', () => {
     return request(app.getHttpServer()).post('/sessions/x1/heartbeat').expect(401);
   });
 
-  it('interdit à un enseignant de démarrer une session', async () => {
-    const token = await tokenFor('teacher@example.edu');
-    await request(app.getHttpServer())
-      .post('/exams/e1/sessions')
-      .set('Authorization', `Bearer ${token}`)
-      .expect(403);
+  const start = (token: string) =>
+    request(app.getHttpServer()).post('/exams/e1/sessions').set('Authorization', `Bearer ${token}`);
+
+  it('permet à un enseignant de tester l\'examen de sa classe', async () => {
+    await start(await tokenFor('teacher@example.edu')).expect(201);
+  });
+
+  it('refuse l\'enseignant d\'une autre classe', async () => {
+    await start(await tokenFor('other@example.edu')).expect(403);
   });
 
   it('refuse un mauvais jeton de session', async () => {

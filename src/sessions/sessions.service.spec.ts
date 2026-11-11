@@ -42,6 +42,15 @@ describe('SessionsService', () => {
     expect(result.expected_end_time).toEqual(exam.end_date);
   });
 
+  it('donne à un enseignant la durée complète après la fin de l\'examen', async () => {
+    const { service, create } = setup({ end_date: new Date(Date.now() - minute) });
+
+    await service.start('e1', { ...student, id: 't1', role: 'TEACHER' });
+    const { data } = create.mock.calls[0][0];
+
+    expect(data.expected_end_time.getTime() - data.start_time.getTime()).toBe(30 * minute);
+  });
+
   it('reprend la session en cours sans changer l\'heure de fin', async () => {
     const expected_end_time = new Date(Date.now() + 5 * minute);
     const { service, create } = setup({ sessions: [{ id: 'old', status: 'IN_PROGRESS', expected_end_time }] });
