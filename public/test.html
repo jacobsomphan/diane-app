@@ -3,269 +3,584 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Page de test</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Surveillance d'examen · Page de test</title>
     <style>
+        :root {
+            --fond: #eef1f8; --carte: #ffffff; --texte: #172033; --doux: #667085; --bord: #e3e7ef;
+            --accent: #3454d1; --accent-fort: #2740a8; --accent-pale: #e8edff;
+            --ok: #067647; --ok-pale: #dcfae6; --alerte: #b54708; --alerte-pale: #fef0c7;
+            --danger: #b42318; --danger-pale: #fee4e2; --ombre: 0 10px 30px rgba(16, 24, 40, 0.08);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --fond: #0d1220; --carte: #171e30; --texte: #e8ecf6; --doux: #98a2b8; --bord: #2a3350;
+                --accent: #6f8bff; --accent-fort: #8aa0ff; --accent-pale: #222c52;
+                --ok: #75e0a7; --ok-pale: #12372a; --alerte: #fec84b; --alerte-pale: #3d2d10;
+                --danger: #fda29b; --danger-pale: #45201d; --ombre: 0 10px 30px rgba(0, 0, 0, 0.35);
+            }
+        }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: #eef1f7; color: #1f2937; }
-        header { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 28px 16px 56px; text-align: center; }
-        header h1 { margin: 0 0 4px; font-size: 1.6rem; }
-        header p { margin: 0; opacity: 0.85; }
-        main { max-width: 900px; margin: -32px auto 40px; padding: 0 16px; }
-        .carte { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08); margin-bottom: 16px; }
-        .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-        .grille .carte { margin-bottom: 0; }
-        h2 { margin: 0 0 12px; font-size: 1.05rem; color: #1e3a8a; }
-        #onglets { display: flex; gap: 6px; background: #e5e7eb; padding: 4px; border-radius: 10px; margin: 0 0 16px; }
-        #onglets button { flex: 1; background: transparent; color: #4b5563; }
-        #onglets button.actif { background: white; color: #1e3a8a; font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
-        #connexion { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-        label { flex: 1; min-width: 200px; font-size: 0.85rem; color: #6b7280; }
-        input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
-        input:focus { outline: 2px solid #3b82f6; border-color: transparent; }
-        button { border: 0; border-radius: 8px; padding: 10px 16px; font-size: 0.95rem; cursor: pointer; }
-        button[type='submit'] { background: #2563eb; color: white; }
-        button[type='submit']:hover { background: #1d4ed8; }
-        ul { list-style: none; margin: 0; padding: 0; }
-        li { margin-bottom: 6px; }
-        li button { width: 100%; text-align: left; background: #f3f4f6; }
-        li button:hover { background: #dbeafe; }
-        li button.actif { background: #2563eb; color: white; }
-        #actionsExamen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        #commencer { background: #2563eb; color: white; }
-        #terminer { background: #b91c1c; color: white; }
-        button:disabled { opacity: 0.4; cursor: default; }
-        #session { margin-top: 12px; color: #047857; }
-        #utilisateur { color: #047857; font-weight: 600; margin: 12px 0 0; }
-        #message { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin: 12px 0 0; }
-        #utilisateur:empty, #message:empty { display: none; }
-        pre { margin: 0; font-family: inherit; line-height: 1.8; white-space: pre-wrap; }
-        #sectionEtudiants { margin-top: 16px; }
-        #etudiants { columns: 2 260px; font-size: 0.9rem; }
+        [hidden] { display: none !important; }
+        body { margin: 0; min-height: 100vh; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--fond); color: var(--texte); line-height: 1.5; }
+        h1, h2, h3, p { margin: 0; }
+        button, input { font: inherit; color: inherit; }
+        button { border: 1px solid transparent; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--accent-pale); transition: transform 0.1s, box-shadow 0.2s, border-color 0.2s; }
+        button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
+        button:disabled { opacity: 0.45; cursor: default; }
+        button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .principal { background: var(--accent); color: #fff; font-weight: 600; }
+        .principal:hover:not(:disabled) { background: var(--accent-fort); }
+        .danger { background: var(--danger-pale); color: var(--danger); font-weight: 600; }
+        .lien { background: transparent; padding: 6px 10px; color: var(--doux); }
+        .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 20px; box-shadow: var(--ombre); min-width: 0; }
+        .doux { color: var(--doux); font-size: 0.9rem; }
+        .pastille { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; font-weight: 600; background: var(--accent-pale); color: var(--accent); }
+        .pastille.ok { background: var(--ok-pale); color: var(--ok); }
+        .pastille.alerte { background: var(--alerte-pale); color: var(--alerte); }
+        .pastille.danger { background: var(--danger-pale); color: var(--danger); }
+
+        header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px clamp(16px, 4vw, 40px); background: linear-gradient(120deg, #1d2f7a, #4568e0); color: #fff; }
+        header h1 { font-size: 1.15rem; }
+        header small { opacity: 0.8; }
+        #profil { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        #profil .lien { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+
+        #ecranConnexion { max-width: 440px; margin: clamp(24px, 8vh, 80px) auto; padding: 0 16px; }
+        .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin: 16px 0; border-radius: 12px; background: var(--fond); }
+        .onglets button { background: transparent; }
+        .onglets button.actif { background: var(--carte); color: var(--accent); font-weight: 600; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.12); }
+        label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--doux); }
+        input { width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); color: var(--texte); }
+        .motDePasse { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+        .motDePasse input { margin: 0; }
+        #comptes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+        #comptes button { padding: 5px 10px; font-size: 0.8rem; }
+        #connexion .principal { width: 100%; }
+
+        #application { max-width: 1200px; margin: 0 auto; padding: 20px 16px 90px; }
+        #etapes { display: flex; gap: 8px; margin-bottom: 16px; padding: 0; list-style: none; overflow-x: auto; }
+        #etapes li { flex: 1; min-width: 100px; padding: 8px 12px; border-bottom: 4px solid var(--bord); color: var(--doux); font-size: 0.9rem; white-space: nowrap; }
+        #etapes li.faite { border-color: var(--accent); color: var(--texte); font-weight: 600; }
+        .colonnes { display: grid; gap: 16px; grid-template-columns: minmax(200px, 1fr) minmax(220px, 1.1fr) minmax(300px, 1.6fr); align-items: start; }
+        @media (max-width: 960px) { .colonnes { grid-template-columns: 1fr 1fr; } #panneauExamen { grid-column: 1 / -1; } }
+        @media (max-width: 620px) { .colonnes { grid-template-columns: 1fr; } button { min-height: 44px; } }
+        h2 { font-size: 1rem; margin-bottom: 12px; }
+        .liste { display: grid; gap: 8px; }
+        .element { width: 100%; text-align: left; background: var(--fond); }
+        .element strong { display: block; }
+        .element.actif { border-color: var(--accent); background: var(--accent-pale); }
+        .vide { padding: 18px 8px; text-align: center; color: var(--doux); font-size: 0.9rem; }
+        .puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+        .entete { display: flex; justify-content: space-between; gap: 8px; align-items: start; margin-bottom: 14px; }
+
+        #minuterie { display: grid; place-items: center; width: min(220px, 70vw); aspect-ratio: 1; margin: 8px auto 16px; border-radius: 50%; background: conic-gradient(var(--couleur, var(--accent)) calc(var(--reste, 1) * 360deg), var(--bord) 0); }
+        #minuterie div { display: grid; place-content: center; text-align: center; width: 84%; aspect-ratio: 1; border-radius: 50%; background: var(--carte); }
+        #temps { font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        #minuterie.bientot { --couleur: #f79009; }
+        #minuterie.urgent { --couleur: #f04438; animation: battement 1s infinite; }
+        @keyframes battement { 50% { transform: scale(1.03); } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+        #signal { display: flex; justify-content: center; gap: 8px; align-items: center; margin-bottom: 14px; }
+        .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+
+        #sectionEtudiants, #sectionJournal { margin-top: 16px; }
+        #recherche { margin: 0 0 12px; }
+        #etudiants { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-height: 340px; overflow-y: auto; }
+        .etudiant { padding: 10px 12px; border-radius: 10px; background: var(--fond); overflow-wrap: anywhere; }
+        summary { cursor: pointer; font-weight: 600; }
+        #journal { max-height: 260px; overflow-y: auto; margin-top: 10px; font-family: Consolas, monospace; font-size: 0.82rem; }
+        #journal div { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--bord); }
+        #journal span:nth-child(3) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        #avis { position: fixed; right: 16px; bottom: 16px; left: 16px; display: grid; gap: 8px; justify-items: end; pointer-events: none; }
+        #avis div { max-width: 420px; padding: 12px 16px; border-radius: 12px; box-shadow: var(--ombre); background: var(--ok-pale); color: var(--ok); font-weight: 600; }
+        #avis div.erreur { background: var(--danger-pale); color: var(--danger); }
+        #chargement { position: fixed; top: 0; left: 0; height: 3px; width: 100%; background: #f79009; animation: glisse 1s infinite ease-in-out; }
+        @keyframes glisse { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+        dialog { max-width: min(380px, 90vw); border: 1px solid var(--bord); border-radius: 16px; padding: 20px; background: var(--carte); color: var(--texte); box-shadow: var(--ombre); }
+        dialog::backdrop { background: rgba(10, 15, 30, 0.55); }
+        dialog .actions { margin-top: 16px; }
     </style>
 </head>
 <body>
+    <div id="chargement" hidden></div>
+
     <header>
-        <h1>Surveillance d'examen</h1>
-        <p>Page de test</p>
+        <div>
+            <h1>Surveillance d'examen</h1>
+            <small>Page de test</small>
+        </div>
+        <div id="profil" hidden>
+            <span id="nom"></span>
+            <span class="pastille" id="role"></span>
+            <button type="button" class="lien" id="deconnexion">Se déconnecter</button>
+        </div>
     </header>
 
     <main>
-        <div class="carte">
-            <p id="onglets">
-                <button type="button" id="ongletEtudiant" class="actif">Étudiant</button>
-                <button type="button" id="ongletEnseignant">Enseignant</button>
-            </p>
-
-            <form id="connexion">
-                <label>Courriel<input type="email" id="courriel" value="student0@example.edu" required></label>
-                <label>Mot de passe<input type="password" id="motDePasse" value="password123" required></label>
-                <button type="submit">Se connecter</button>
-            </form>
-
-            <p id="utilisateur"></p>
-            <p id="message"></p>
-        </div>
-
-        <div class="grille">
-            <section class="carte">
-                <h2>Classes</h2>
-                <ul id="classes"></ul>
-            </section>
-            <section class="carte">
-                <h2>Examens</h2>
-                <ul id="examens"></ul>
-            </section>
-            <section class="carte">
-                <h2>Configuration</h2>
-                <pre id="configuration"></pre>
-                <div id="actionsExamen" hidden>
-                    <button type="button" id="commencer">Commencer l'examen</button>
-                    <button type="button" id="terminer" disabled>Terminer l'examen</button>
+        <section id="ecranConnexion">
+            <div class="carte">
+                <h2>Connexion</h2>
+                <div class="onglets">
+                    <button type="button" id="ongletEtudiant">Étudiant</button>
+                    <button type="button" id="ongletEnseignant">Enseignant</button>
                 </div>
-                <pre id="session"></pre>
-            </section>
-        </div>
-
-        <section class="carte" id="sectionEtudiants" hidden>
-            <h2>Liste des étudiants</h2>
-            <ul id="etudiants"></ul>
+                <p class="doux">Comptes de démonstration</p>
+                <div id="comptes"></div>
+                <form id="connexion">
+                    <label>Courriel<input type="email" id="courriel" autocomplete="username" required></label>
+                    <label>Mot de passe
+                        <span class="motDePasse">
+                            <input type="password" id="motDePasse" autocomplete="current-password" required>
+                            <button type="button" id="voir">Afficher</button>
+                        </span>
+                    </label>
+                    <button type="submit" class="principal">Se connecter</button>
+                </form>
+            </div>
         </section>
+
+        <div id="application" hidden>
+            <ol id="etapes">
+                <li>1. Classe</li>
+                <li>2. Examen</li>
+                <li>3. Session</li>
+            </ol>
+
+            <div class="colonnes">
+                <section class="carte">
+                    <h2>Mes classes</h2>
+                    <div class="liste" id="classes"></div>
+                </section>
+                <section class="carte">
+                    <h2>Examens</h2>
+                    <div class="liste" id="examens"></div>
+                </section>
+                <section class="carte" id="panneauExamen">
+                    <p class="vide" id="aucunExamen">Choisissez un examen pour voir sa configuration.</p>
+                    <div id="detail" hidden>
+                        <div class="entete">
+                            <div>
+                                <h2 id="titreExamen"></h2>
+                                <p class="doux" id="dureeExamen"></p>
+                            </div>
+                            <span class="pastille" id="etat"></span>
+                        </div>
+                        <div id="minuterie">
+                            <div>
+                                <span id="temps"></span>
+                                <span class="doux" id="finPrevue"></span>
+                            </div>
+                        </div>
+                        <p class="doux" id="signal"></p>
+                        <div class="actions">
+                            <button type="button" class="principal" id="commencer">Commencer l'examen</button>
+                            <button type="button" class="danger" id="terminer">Terminer l'examen</button>
+                        </div>
+                        <h3 class="doux" style="margin-top: 18px">Sites bloqués</h3>
+                        <div class="puces" id="sites"></div>
+                        <h3 class="doux">Applications autorisées</h3>
+                        <div class="puces" id="applications"></div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="carte" id="sectionEtudiants">
+                <h2>Étudiants <span class="pastille" id="nombre"></span></h2>
+                <input type="search" id="recherche" placeholder="Rechercher par nom ou courriel" aria-label="Rechercher un étudiant">
+                <div id="etudiants"></div>
+            </section>
+
+            <details class="carte" id="sectionJournal">
+                <summary>Journal des requêtes</summary>
+                <div id="journal"></div>
+            </details>
+        </div>
     </main>
 
+    <div id="avis" role="status" aria-live="polite"></div>
+
+    <dialog id="confirmation">
+        <p id="question"></p>
+        <form method="dialog" class="actions">
+            <button value="non">Annuler</button>
+            <button value="oui" class="principal">Confirmer</button>
+        </form>
+    </dialog>
+
     <script>
-        let jeton = '';
-        let role = 'STUDENT';
-        let examenChoisi = null;
-        let sessionOuverte = null;
-        let minuterie = null;
+        const COMPTES = {
+            STUDENT: ['student0@example.edu', 'student1@example.edu', 'student2@example.edu'],
+            TEACHER: ['prof.dupont@example.edu', 'prof.tremblay@example.edu'],
+        };
+        const INTERVALLE_SIGNAL = 10000;
 
         const element = (id) => document.getElementById(id);
 
-        const vider = (...ids) => ids.forEach((id) => element(id).textContent = '');
+        let ongletChoisi = 'STUDENT';
+        let compte = null;
+        let examen = null;
+        let session = null;
+        let etudiants = [];
+        let horloge = null;
+        let signal = null;
+        let enCours = 0;
 
         const heure = (date) => new Date(date).toLocaleTimeString('fr-CA');
 
-        function arreterSuivi() {
-            clearInterval(minuterie);
-            sessionOuverte = null;
-            element('commencer').disabled = false;
-            element('terminer').disabled = true;
-        }
-
-        function quitterExamen() {
-            arreterSuivi();
-            examenChoisi = null;
-            element('actionsExamen').hidden = true;
-            vider('configuration', 'session');
-        }
-
-        async function appeler(chemin, options = {}) {
-            vider('message');
-            const reponse = await fetch(chemin, {
-                ...options,
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}`, ...options.headers },
-            });
-            const donnees = await reponse.json();
-            if (!reponse.ok) {
-                element('message').textContent = `Erreur ${reponse.status} : ${[donnees.message].flat().join(', ')}`;
-                return null;
+        function creer(balise, classe, texte) {
+            const noeud = document.createElement(balise);
+            noeud.className = classe;
+            if (texte !== undefined) {
+                noeud.textContent = texte;
             }
-            return donnees;
+            return noeud;
         }
 
-        function ajouterBouton(liste, texte, action) {
-            const ligne = document.createElement('li');
-            const bouton = document.createElement('button');
-            bouton.textContent = texte;
+        function avertir(texte, erreur) {
+            const avis = creer('div', erreur ? 'erreur' : '', texte);
+            element('avis').appendChild(avis);
+            setTimeout(() => avis.remove(), 4000);
+        }
+
+        function confirmer(question) {
+            const dialogue = element('confirmation');
+            element('question').textContent = question;
+            dialogue.returnValue = 'non';
+            dialogue.showModal();
+            return new Promise((resoudre) => {
+                dialogue.addEventListener('close', () => resoudre(dialogue.returnValue === 'oui'), { once: true });
+            });
+        }
+
+        function noter(methode, chemin, statut) {
+            const ligne = creer('div', '');
+            ligne.append(
+                creer('span', 'doux', heure(Date.now())),
+                creer('span', '', methode),
+                creer('span', '', chemin),
+                creer('span', `pastille ${statut < 400 ? 'ok' : 'danger'}`, statut),
+            );
+            element('journal').prepend(ligne);
+            while (element('journal').childElementCount > 50) {
+                element('journal').lastChild.remove();
+            }
+        }
+
+        async function appeler(chemin, { methode = 'GET', corps, entetes = {} } = {}) {
+            enCours++;
+            element('chargement').hidden = false;
+            try {
+                const reponse = await fetch(chemin, {
+                    method: methode,
+                    body: corps && JSON.stringify(corps),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(compte ? { Authorization: `Bearer ${compte.jeton}` } : {}),
+                        ...entetes,
+                    },
+                });
+                noter(methode, chemin, reponse.status);
+                const donnees = await reponse.json();
+                if (reponse.ok) {
+                    return donnees;
+                }
+                if (reponse.status === 401 && compte) {
+                    deconnecter();
+                    avertir('Votre connexion a expiré, reconnectez-vous.', true);
+                    return null;
+                }
+                avertir([donnees.message].flat().join(', '), true);
+                return null;
+            } catch {
+                avertir('Impossible de joindre le serveur.', true);
+                return null;
+            } finally {
+                enCours--;
+                element('chargement').hidden = enCours === 0;
+            }
+        }
+
+        function marquerEtape(numero) {
+            [...element('etapes').children].forEach((etape, i) => etape.classList.toggle('faite', i < numero));
+        }
+
+        function remplir(id, lignes, vide) {
+            element(id).replaceChildren(...(lignes.length ? lignes : [creer('p', 'vide', vide)]));
+        }
+
+        function carteChoix(liste, titre, sousTitre, action) {
+            const bouton = creer('button', 'element');
+            bouton.type = 'button';
+            bouton.append(creer('strong', '', titre), creer('span', 'doux', sousTitre));
             bouton.addEventListener('click', () => {
-                element(liste).querySelectorAll('button').forEach((b) => b.className = '');
-                bouton.className = 'actif';
+                if (session) {
+                    avertir('Terminez l\'examen en cours avant d\'en choisir un autre.', true);
+                    return;
+                }
+                element(liste).querySelectorAll('.element').forEach((b) => b.classList.remove('actif'));
+                bouton.classList.add('actif');
                 action();
             });
-            ligne.appendChild(bouton);
-            element(liste).appendChild(ligne);
+            return bouton;
         }
 
-        async function afficherConfiguration(examen) {
-            quitterExamen();
-            const config = await appeler(`/exams/${examen.id}/config`);
-            if (config) {
-                examenChoisi = examen;
-                element('actionsExamen').hidden = false;
-                element('configuration').textContent = [
-                    `Examen : ${examen.name}`,
-                    `Durée : ${config.duration_minutes} minutes`,
-                    `Sites bloqués : ${config.blocked_sites.join(', ')}`,
-                    `Applications autorisées : ${config.allowed_apps.join(', ')}`,
-                ].join('\n');
+        function choisirOnglet(role) {
+            ongletChoisi = role;
+            element('ongletEtudiant').className = role === 'STUDENT' ? 'actif' : '';
+            element('ongletEnseignant').className = role === 'TEACHER' ? 'actif' : '';
+            element('comptes').replaceChildren(...COMPTES[role].map((courriel) => {
+                const bouton = creer('button', '', courriel.split('@')[0]);
+                bouton.type = 'button';
+                bouton.addEventListener('click', () => remplirCompte(courriel));
+                return bouton;
+            }));
+            remplirCompte(COMPTES[role][0]);
+        }
+
+        function remplirCompte(courriel) {
+            element('courriel').value = courriel;
+            element('motDePasse').value = 'password123';
+        }
+
+        function fermerExamen() {
+            arreterSession();
+            examen = null;
+            element('detail').hidden = true;
+            element('aucunExamen').hidden = false;
+        }
+
+        function deconnecter() {
+            compte = null;
+            sessionStorage.removeItem('compte');
+            fermerExamen();
+            element('application').hidden = true;
+            element('profil').hidden = true;
+            element('ecranConnexion').hidden = false;
+        }
+
+        async function ouvrirApplication() {
+            const enseignant = compte.role === 'TEACHER';
+            element('ecranConnexion').hidden = true;
+            element('application').hidden = false;
+            element('profil').hidden = false;
+            element('nom').textContent = compte.nom;
+            element('role').textContent = enseignant ? 'Enseignant' : 'Étudiant';
+            element('sectionEtudiants').hidden = !enseignant;
+            element('journal').replaceChildren();
+            remplir('examens', [], 'Choisissez une classe.');
+            marquerEtape(0);
+
+            const classes = await appeler('/classes');
+            if (!classes) {
+                return;
             }
+            remplir('classes', classes.map((classe) =>
+                carteChoix('classes', classe.name, classe.term_session, () => afficherExamens(classe)),
+            ), 'Aucune classe.');
+
+            if (enseignant) {
+                etudiants = await appeler('/students') ?? [];
+                element('recherche').value = '';
+                afficherEtudiants();
+            }
+        }
+
+        function afficherEtudiants() {
+            const texte = element('recherche').value.trim().toLowerCase();
+            const trouves = etudiants.filter((e) => `${e.name} ${e.email}`.toLowerCase().includes(texte));
+            element('nombre').textContent = trouves.length;
+            remplir('etudiants', trouves.map((etudiant) => {
+                const carte = creer('div', 'etudiant');
+                carte.append(creer('strong', '', etudiant.name), creer('div', 'doux', etudiant.email));
+                return carte;
+            }), 'Aucun étudiant trouvé.');
         }
 
         async function afficherExamens(classe) {
-            quitterExamen();
-            vider('examens');
+            fermerExamen();
+            marquerEtape(1);
             const examens = await appeler(`/classes/${classe.id}/exams`);
-            examens?.forEach((examen) => ajouterBouton('examens', examen.name, () => afficherConfiguration(examen)));
+            if (!examens) {
+                return;
+            }
+            remplir('examens', examens.map((choix) => {
+                const carte = carteChoix('examens', choix.name, `${choix.duration_minutes} min · jusqu'au ${new Date(choix.end_date).toLocaleDateString('fr-CA')}`, () => afficherExamen(choix));
+                const maintenant = Date.now();
+                const [texte, couleur] = maintenant < new Date(choix.start_date)
+                    ? ['À venir', 'alerte']
+                    : maintenant >= new Date(choix.end_date) ? ['Terminé', 'danger'] : ['Ouvert', 'ok'];
+                const pastille = creer('div', '');
+                pastille.appendChild(creer('span', `pastille ${couleur}`, texte));
+                carte.appendChild(pastille);
+                return carte;
+            }), 'Aucun examen disponible en ce moment.');
+        }
+
+        async function afficherExamen(choix) {
+            fermerExamen();
+            marquerEtape(1);
+            const config = await appeler(`/exams/${choix.id}/config`);
+            if (!config) {
+                return;
+            }
+            examen = { ...choix, duree: config.duration_minutes * 60000 };
+            marquerEtape(2);
+            element('aucunExamen').hidden = true;
+            element('detail').hidden = false;
+            element('titreExamen').textContent = choix.name;
+            element('dureeExamen').textContent = `Durée : ${config.duration_minutes} minutes`;
+            remplir('sites', config.blocked_sites.map((site) => creer('span', 'pastille danger', site)), 'Aucun');
+            remplir('applications', config.allowed_apps.map((nom) => creer('span', 'pastille ok', nom)), 'Aucune');
+            preparer('Prêt', 'pastille', examen.duree, 'à votre disposition');
+        }
+
+        function preparer(etat, classe, restant, legende) {
+            element('etat').textContent = etat;
+            element('etat').className = classe;
+            element('finPrevue').textContent = legende;
+            element('signal').textContent = '';
+            element('commencer').disabled = false;
+            element('terminer').disabled = true;
+            dessiner(restant);
+        }
+
+        function dessiner(restant) {
+            const millisecondes = Math.max(0, restant);
+            const secondes = Math.ceil(millisecondes / 1000);
+            const minutes = Math.floor(secondes / 60);
+            element('temps').textContent = `${String(minutes).padStart(2, '0')}:${String(secondes % 60).padStart(2, '0')}`;
+            const reste = Math.min(1, millisecondes / examen.duree);
+            element('minuterie').style.setProperty('--reste', reste);
+            element('minuterie').className = !session ? '' : secondes <= 30 ? 'urgent' : reste <= 0.5 ? 'bientot' : '';
+        }
+
+        function arreterSession() {
+            clearInterval(horloge);
+            clearInterval(signal);
+            session = null;
         }
 
         function appelerSession(action) {
-            return appeler(`/sessions/${sessionOuverte.sessionId}/${action}`, {
-                method: 'POST',
-                headers: { 'X-Session-Token': sessionOuverte.sessionToken },
+            return appeler(`/sessions/${session.sessionId}/${action}`, {
+                methode: 'POST',
+                entetes: { 'X-Session-Token': session.sessionToken },
             });
         }
 
         function afficherFin(resultat) {
-            arreterSuivi();
-            element('session').textContent = `Session terminée à ${heure(resultat.end_time)}`;
+            arreterSession();
+            marquerEtape(3);
+            preparer('Terminé', 'pastille alerte', 0, `terminé à ${heure(resultat.end_time)}`);
+            avertir('La session est terminée.');
         }
 
         async function envoyerSignal() {
+            const courante = session;
             const resultat = await appelerSession('heartbeat');
+            if (session !== courante) {
+                return;
+            }
             if (!resultat) {
-                arreterSuivi();
-                vider('session');
+                arreterSession();
+                preparer('Interrompu', 'pastille danger', 0, 'session interrompue');
             } else if (resultat.status === 'COMPLETED') {
                 afficherFin(resultat);
             } else {
-                element('session').textContent = [
-                    'Session en cours',
-                    `Fin prévue : ${heure(resultat.expected_end_time)}`,
-                    `Dernier signal : ${heure(Date.now())}`,
-                ].join('\n');
+                element('signal').textContent = `● Dernier signal envoyé à ${heure(Date.now())}`;
+            }
+        }
+
+        function actualiser() {
+            const restant = new Date(session.expected_end_time) - Date.now();
+            dessiner(restant);
+            if (restant <= 0) {
+                clearInterval(horloge);
+                envoyerSignal();
             }
         }
 
         element('commencer').addEventListener('click', async () => {
+            const choisi = examen;
             element('commencer').disabled = true;
-            sessionOuverte = await appeler(`/exams/${examenChoisi.id}/sessions`, { method: 'POST' });
-            if (!sessionOuverte) {
-                arreterSuivi();
+            const nouvelle = await appeler(`/exams/${choisi.id}/sessions`, { methode: 'POST' });
+            if (examen !== choisi) {
                 return;
             }
-            element('terminer').disabled = false;
-            await envoyerSignal();
-            if (sessionOuverte) {
-                minuterie = setInterval(envoyerSignal, 10000);
+            if (!nouvelle) {
+                element('commencer').disabled = false;
+                return;
             }
+            session = nouvelle;
+            marquerEtape(3);
+            element('etat').textContent = 'En cours';
+            element('etat').className = 'pastille ok';
+            element('finPrevue').textContent = `fin à ${heure(session.expected_end_time)}`;
+            element('terminer').disabled = false;
+            actualiser();
+            horloge = setInterval(actualiser, 250);
+            signal = setInterval(envoyerSignal, INTERVALLE_SIGNAL);
+            envoyerSignal();
         });
 
         element('terminer').addEventListener('click', async () => {
+            const courante = session;
+            if (!await confirmer('Terminer l\'examen ? Cette action est définitive.') || session !== courante) {
+                return;
+            }
             const resultat = await appelerSession('end');
-            if (resultat) {
+            if (resultat && session === courante) {
                 afficherFin(resultat);
             }
         });
 
-        function choisirOnglet(nouveauRole) {
-            role = nouveauRole;
-            jeton = '';
-            const enseignant = role === 'TEACHER';
-            element('ongletEtudiant').className = enseignant ? '' : 'actif';
-            element('ongletEnseignant').className = enseignant ? 'actif' : '';
-            element('courriel').value = enseignant ? 'prof.dupont@example.edu' : 'student0@example.edu';
-            element('motDePasse').value = 'password123';
-            element('sectionEtudiants').hidden = !enseignant;
-            quitterExamen();
-            vider('utilisateur', 'message', 'classes', 'examens', 'etudiants');
-        }
+        element('connexion').addEventListener('submit', async (evenement) => {
+            evenement.preventDefault();
+            const bouton = evenement.submitter;
+            if (bouton) {
+                bouton.disabled = true;
+            }
+            const reponse = await appeler('/auth/login', {
+                methode: 'POST',
+                corps: { email: element('courriel').value, password: element('motDePasse').value },
+            });
+            if (bouton) {
+                bouton.disabled = false;
+            }
+            if (!reponse) {
+                return;
+            }
+            if (reponse.user.role !== ongletChoisi) {
+                avertir('Ce compte ne correspond pas à l\'onglet choisi.', true);
+                return;
+            }
+            compte = { jeton: reponse.access_token, nom: reponse.user.name, role: reponse.user.role };
+            sessionStorage.setItem('compte', JSON.stringify(compte));
+            ouvrirApplication();
+        });
 
+        element('deconnexion').addEventListener('click', async () => {
+            if (!session || await confirmer('Un examen est en cours. Se déconnecter quand même ?')) {
+                deconnecter();
+            }
+        });
+
+        element('voir').addEventListener('click', () => {
+            const masque = element('motDePasse').type === 'password';
+            element('motDePasse').type = masque ? 'text' : 'password';
+            element('voir').textContent = masque ? 'Masquer' : 'Afficher';
+        });
+
+        element('recherche').addEventListener('input', afficherEtudiants);
         element('ongletEtudiant').addEventListener('click', () => choisirOnglet('STUDENT'));
         element('ongletEnseignant').addEventListener('click', () => choisirOnglet('TEACHER'));
 
-        element('connexion').addEventListener('submit', async (evenement) => {
-            evenement.preventDefault();
-            jeton = '';
-            quitterExamen();
-            vider('utilisateur', 'classes', 'examens', 'etudiants');
-
-            const session = await appeler('/auth/login', {
-                method: 'POST',
-                body: JSON.stringify({ email: element('courriel').value, password: element('motDePasse').value }),
-            });
-            if (!session) {
-                return;
-            }
-            if (session.user.role !== role) {
-                element('message').textContent = 'Ce compte ne correspond pas à l\'onglet choisi';
-                return;
-            }
-
-            jeton = session.access_token;
-            element('utilisateur').textContent = `Connecté : ${session.user.name}`;
-
-            const classes = await appeler('/classes');
-            classes?.forEach((classe) => ajouterBouton('classes', classe.name, () => afficherExamens(classe)));
-
-            if (role === 'TEACHER') {
-                const etudiants = await appeler('/students');
-                etudiants?.forEach((etudiant) => {
-                    const ligne = document.createElement('li');
-                    ligne.textContent = `${etudiant.name} (${etudiant.email})`;
-                    element('etudiants').appendChild(ligne);
-                });
-            }
-        });
+        choisirOnglet('STUDENT');
+        compte = JSON.parse(sessionStorage.getItem('compte'));
+        if (compte) {
+            ouvrirApplication();
+        }
     </script>
 </body>
 </html>
