@@ -30,6 +30,11 @@
         li button { width: 100%; text-align: left; background: #f3f4f6; }
         li button:hover { background: #dbeafe; }
         li button.actif { background: #2563eb; color: white; }
+        #actionsExamen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        #commencer { background: #2563eb; color: white; }
+        #terminer { background: #b91c1c; color: white; }
+        button:disabled { opacity: 0.4; cursor: default; }
+        #session { margin-top: 12px; color: #047857; }
         #utilisateur { color: #047857; font-weight: 600; margin: 12px 0 0; }
         #message { background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 10px 14px; margin: 12px 0 0; }
         #utilisateur:empty, #message:empty { display: none; }
@@ -73,6 +78,11 @@
             <section class="carte">
                 <h2>Configuration</h2>
                 <pre id="configuration"></pre>
+                <div id="actionsExamen" hidden>
+                    <button type="button" id="commencer">Commencer l'examen</button>
+                    <button type="button" id="terminer" disabled>Terminer l'examen</button>
+                </div>
+                <pre id="session"></pre>
             </section>
         </div>
 
@@ -85,16 +95,35 @@
     <script>
         let jeton = '';
         let role = 'STUDENT';
+        let examenChoisi = null;
+        let sessionOuverte = null;
+        let minuterie = null;
 
         const element = (id) => document.getElementById(id);
 
         const vider = (...ids) => ids.forEach((id) => element(id).textContent = '');
 
+        const heure = (date) => new Date(date).toLocaleTimeString('fr-CA');
+
+        function arreterSuivi() {
+            clearInterval(minuterie);
+            sessionOuverte = null;
+            element('commencer').disabled = false;
+            element('terminer').disabled = true;
+        }
+
+        function quitterExamen() {
+            arreterSuivi();
+            examenChoisi = null;
+            element('actionsExamen').hidden = true;
+            vider('configuration', 'session');
+        }
+
         async function appeler(chemin, options = {}) {
             vider('message');
             const reponse = await fetch(chemin, {
                 ...options,
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}`, ...options.headers },
             });
             const donnees = await reponse.json();
             if (!reponse.ok) {
@@ -118,9 +147,11 @@
         }
 
         async function afficherConfiguration(examen) {
-            vider('configuration');
+            quitterExamen();
             const config = await appeler(`/exams/${examen.id}/config`);
             if (config) {
+                examenChoisi = examen;
+                element('actionsExamen').hidden = false;
                 element('configuration').textContent = [
                     `Examen : ${examen.name}`,
                     `Durée : ${config.duration_minutes} minutes`,
@@ -131,10 +162,60 @@
         }
 
         async function afficherExamens(classe) {
-            vider('examens', 'configuration');
+            quitterExamen();
+            vider('examens');
             const examens = await appeler(`/classes/${classe.id}/exams`);
             examens?.forEach((examen) => ajouterBouton('examens', examen.name, () => afficherConfiguration(examen)));
         }
+
+        function appelerSession(action) {
+            return appeler(`/sessions/${sessionOuverte.sessionId}/${action}`, {
+                method: 'POST',
+                headers: { 'X-Session-Token': sessionOuverte.sessionToken },
+            });
+        }
+
+        function afficherFin(resultat) {
+            arreterSuivi();
+            element('session').textContent = `Session terminée à ${heure(resultat.end_time)}`;
+        }
+
+        async function envoyerSignal() {
+            const resultat = await appelerSession('heartbeat');
+            if (!resultat) {
+                arreterSuivi();
+                vider('session');
+            } else if (resultat.status === 'COMPLETED') {
+                afficherFin(resultat);
+            } else {
+                element('session').textContent = [
+                    'Session en cours',
+                    `Fin prévue : ${heure(resultat.expected_end_time)}`,
+                    `Dernier signal : ${heure(Date.now())}`,
+                ].join('\n');
+            }
+        }
+
+        element('commencer').addEventListener('click', async () => {
+            element('commencer').disabled = true;
+            sessionOuverte = await appeler(`/exams/${examenChoisi.id}/sessions`, { method: 'POST' });
+            if (!sessionOuverte) {
+                arreterSuivi();
+                return;
+            }
+            element('terminer').disabled = false;
+            await envoyerSignal();
+            if (sessionOuverte) {
+                minuterie = setInterval(envoyerSignal, 10000);
+            }
+        });
+
+        element('terminer').addEventListener('click', async () => {
+            const resultat = await appelerSession('end');
+            if (resultat) {
+                afficherFin(resultat);
+            }
+        });
 
         function choisirOnglet(nouveauRole) {
             role = nouveauRole;
@@ -145,7 +226,8 @@
             element('courriel').value = enseignant ? 'prof.dupont@example.edu' : 'student0@example.edu';
             element('motDePasse').value = 'password123';
             element('sectionEtudiants').hidden = !enseignant;
-            vider('utilisateur', 'message', 'classes', 'examens', 'configuration', 'etudiants');
+            quitterExamen();
+            vider('utilisateur', 'message', 'classes', 'examens', 'etudiants');
         }
 
         element('ongletEtudiant').addEventListener('click', () => choisirOnglet('STUDENT'));
@@ -154,7 +236,8 @@
         element('connexion').addEventListener('submit', async (evenement) => {
             evenement.preventDefault();
             jeton = '';
-            vider('utilisateur', 'classes', 'examens', 'configuration', 'etudiants');
+            quitterExamen();
+            vider('utilisateur', 'classes', 'examens', 'etudiants');
 
             const session = await appeler('/auth/login', {
                 method: 'POST',
