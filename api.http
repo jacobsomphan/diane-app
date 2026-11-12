@@ -117,3 +117,52 @@ Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
 ### 15. Voir la configuration d'un examen pas encore commencé (étudiant). Résultat attendu du test : 403
 GET http://localhost:3000/exams/{{examensEnseignant.response.body.$[1].id}}/config
 Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 16. Commencer l'examen de démonstration (étudiant). Résultat attendu du test : 201
+# @name session
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 17. Envoyer un signal de présence. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 18. Envoyer un signal avec un mauvais jeton de session. Résultat attendu du test : 403
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: mauvais-jeton
+
+###
+
+### 19. Terminer l'examen. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 20. Envoyer un signal après la fin. Résultat attendu du test : 409
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 21. Tester l'examen (enseignant). Résultat attendu du test : 201
+# @name sessionEnseignant
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 22. Terminer le test de l'enseignant. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{sessionEnseignant.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+X-Session-Token: {{sessionEnseignant.response.body.$.sessionToken}}
