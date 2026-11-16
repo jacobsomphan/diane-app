@@ -19,6 +19,7 @@ describe('SessionsService', () => {
     const service = new SessionsService(
       { examSession: { create, update } } as never,
       { getAccessibleExam: jest.fn().mockResolvedValue(exam) } as never,
+      {} as never,
     );
     return { service, exam, create, update };
   };
@@ -92,11 +93,18 @@ describe('SessionsService', () => {
     ...changes,
   });
 
-  const serviceFor = (session: object | null) => {
+  const serviceFor = (session: object | null, expired: object[] = [], count = 1) => {
     const update = jest.fn().mockResolvedValue({});
+    const updateMany = jest.fn().mockResolvedValue({ count });
     const findUnique = jest.fn().mockResolvedValue(session);
-    const service = new SessionsService({ examSession: { findUnique, update } } as never, {} as never);
-    return { service, update };
+    const findMany = jest.fn().mockResolvedValue(expired);
+    const notifyExpired = jest.fn();
+    const service = new SessionsService(
+      { examSession: { findUnique, findMany, update, updateMany } } as never,
+      {} as never,
+      { notifyExpired } as never,
+    );
+    return { service, update, updateMany, notifyExpired };
   };
 
   it('enregistre un signal de présence', async () => {
@@ -108,12 +116,13 @@ describe('SessionsService', () => {
 
   it('clôture la session au signal de présence si le temps est écoulé', async () => {
     const expected_end_time = new Date(Date.now() - minute);
-    const { service } = serviceFor(open({ expected_end_time }));
+    const { service, notifyExpired } = serviceFor(open({ expected_end_time }));
 
     await expect(service.heartbeat('x1', 'jeton', student)).resolves.toEqual({
       status: 'COMPLETED',
       end_time: expected_end_time,
     });
+    expect(notifyExpired).toHaveBeenCalledWith('s1', 'x1', expected_end_time);
   });
 
   it('clôture la session à la demande de l\'étudiant', async () => {
@@ -142,6 +151,28 @@ describe('SessionsService', () => {
     const { service } = serviceFor(open({ status: 'COMPLETED' }));
 
     await expect(service.heartbeat('x1', 'jeton', student)).rejects.toThrow(ConflictException);
+  });
+
+
+  it('clôture les sessions expirées et avertit les étudiants', async () => {
+    const expected_end_time = new Date(Date.now() - minute);
+    const { service, updateMany, notifyExpired } = serviceFor(null, [open({ expected_end_time })]);
+
+    await service.closeExpired();
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'x1', status: 'IN_PROGRESS' },
+      data: { status: 'COMPLETED', end_time: expected_end_time },
+    });
+    expect(notifyExpired).toHaveBeenCalledWith('s1', 'x1', expected_end_time);
+  });
+
+  it('n\'avertit pas si la session a déjà été clôturée', async () => {
+    const { service, notifyExpired } = serviceFor(null, [open()], 0);
+
+    await service.closeExpired();
+
+    expect(notifyExpired).not.toHaveBeenCalled();
   });
 
 });

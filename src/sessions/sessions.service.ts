@@ -1,9 +1,11 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Interval } from '@nestjs/schedule';
 import { createHash, randomBytes } from 'node:crypto';
 import type { AuthUser } from '../auth/auth-user';
 import { ExamsService } from '../exams/exams.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SessionsGateway } from './sessions.gateway';
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -12,6 +14,7 @@ export class SessionsService {
     constructor(
         private prisma: PrismaService,
         private examsService: ExamsService,
+        private gateway: SessionsGateway,
     ) {}
 
     async start(examId: string, user: AuthUser) {
@@ -69,7 +72,7 @@ export class SessionsService {
         const now = new Date();
 
         if (session.expected_end_time && now >= session.expected_end_time) {
-            return this.close(sessionId, session.expected_end_time);
+            return this.expire(sessionId, user.id, session.expected_end_time);
         }
 
         await this.prisma.examSession.update({
@@ -83,9 +86,35 @@ export class SessionsService {
     async end(sessionId: string, token: string | undefined, user: AuthUser) {
         const session = await this.getOpenSession(sessionId, token, user);
         const now = new Date();
-        const expired = session.expected_end_time && now >= session.expected_end_time;
+        if (session.expected_end_time && now >= session.expected_end_time) {
+            return this.expire(sessionId, user.id, session.expected_end_time);
+        }
 
-        return this.close(sessionId, expired ? session.expected_end_time! : now);
+        return this.close(sessionId, now);
+    }
+
+    @Interval(5000)
+    async closeExpired() {
+        const sessions = await this.prisma.examSession.findMany({
+            where: { status: 'IN_PROGRESS', expected_end_time: { lte: new Date() } },
+        });
+
+        for (const session of sessions) {
+            await this.expire(session.id, session.student_id, session.expected_end_time!);
+        }
+    }
+
+    private async expire(sessionId: string, userId: string, end_time: Date) {
+        const { count } = await this.prisma.examSession.updateMany({
+            where: { id: sessionId, status: 'IN_PROGRESS' },
+            data: { status: 'COMPLETED', end_time },
+        });
+
+        if (count > 0) {
+            this.gateway.notifyExpired(userId, sessionId, end_time);
+        }
+
+        return { status: 'COMPLETED' as const, end_time };
     }
 
     private async getOpenSession(sessionId: string, token: string | undefined, user: AuthUser) {

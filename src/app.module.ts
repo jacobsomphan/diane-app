@@ -1,5 +1,6 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -10,7 +11,7 @@ import { ClassesModule } from './classes/classes.module';
 import { SessionsModule } from './sessions/sessions.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule],
+  imports: [ScheduleModule.forRoot(), PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule],
   controllers: [AppController],
   providers: [
     AppService,

@@ -18,6 +18,7 @@ describe('Validation et rôles (e2e)', () => {
     ];
 
     const prisma = {
+      examSession: { findMany: async () => [] },
       user: {
         findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
           users.find((u) => u.id === where.id || u.email === where.email) ?? null,

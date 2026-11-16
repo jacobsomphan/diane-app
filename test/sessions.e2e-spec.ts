@@ -46,6 +46,7 @@ describe('Sessions d\'examen (e2e)', () => {
           expected_end_time: new Date(Date.now() + 60000),
         }),
         update: async () => ({}),
+        findMany: async () => [],
       },
     };
 
