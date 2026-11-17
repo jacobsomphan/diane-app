@@ -101,5 +101,6 @@ model EventLog {
   session_id String
   session    ExamSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
 
+  @@index([session_id, timestamp])
   @@map("event_log")
 }
