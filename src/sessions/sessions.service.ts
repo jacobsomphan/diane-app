@@ -23,6 +23,22 @@ export class SessionsService {
         const token = randomBytes(32).toString('hex');
         const session_token = hashToken(token);
 
+        if (user.role === 'STUDENT') {
+            const other = await this.prisma.examSession.findFirst({
+                where: {
+                    student_id: user.id,
+                    status: 'IN_PROGRESS',
+                    expected_end_time: { gt: now },
+                    exam_id: { not: exam.id },
+                },
+                select: { exam: { select: { name: true } } },
+            });
+
+            if (other) {
+                throw new ConflictException(`Vous avez déjà un examen en cours : ${other.exam.name}`);
+            }
+        }
+
         const open = exam.sessions.find((s) => s.status === 'IN_PROGRESS');
 
         if (open?.expected_end_time && open.expected_end_time > now) {

@@ -16,12 +16,13 @@ describe('SessionsService', () => {
     };
     const create = jest.fn().mockResolvedValue({ id: 'new' });
     const update = jest.fn().mockResolvedValue({});
+    const findFirst = jest.fn().mockResolvedValue(null);
     const service = new SessionsService(
-      { examSession: { create, update } } as never,
+      { examSession: { create, update, findFirst } } as never,
       { getAccessibleExam: jest.fn().mockResolvedValue(exam) } as never,
       {} as never,
     );
-    return { service, exam, create, update };
+    return { service, exam, create, update, findFirst };
   };
 
   it('crée une session et ne conserve que l\'empreinte du jeton', async () => {
@@ -82,6 +83,21 @@ describe('SessionsService', () => {
     );
 
     await expect(service.start('e1', student)).rejects.toThrow(ConflictException);
+  });
+
+  it('refuse un deuxième examen pendant qu\'un autre est en cours', async () => {
+    const { service, create, findFirst } = setup();
+    findFirst.mockResolvedValue({ exam: { name: 'Examen pratique' } });
+
+    await expect(service.start('e1', student)).rejects.toThrow('Examen pratique');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('ne limite pas les sessions de test d\'un enseignant', async () => {
+    const { service, findFirst } = setup();
+    findFirst.mockResolvedValue({ exam: { name: 'Examen pratique' } });
+
+    await expect(service.start('e1', { ...student, id: 't1', role: 'TEACHER' })).resolves.toBeDefined();
   });
 
   const open = (changes: object = {}) => ({
