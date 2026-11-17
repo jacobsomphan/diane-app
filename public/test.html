@@ -209,6 +209,7 @@
         </form>
     </dialog>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script>
         const COMPTES = {
             STUDENT: ['student0@example.edu', 'student1@example.edu', 'student2@example.edu'],
@@ -226,6 +227,7 @@
         let horloge = null;
         let signal = null;
         let enCours = 0;
+        let canal = null;
 
         const heure = (date) => new Date(date).toLocaleTimeString('fr-CA');
 
@@ -344,6 +346,21 @@
             element('motDePasse').value = 'password123';
         }
 
+        function ecouterServeur() {
+            canal = io({ auth: { token: compte.jeton } });
+            canal.on('connect', () => {
+                if (session) {
+                    envoyerSignal();
+                }
+            });
+            canal.on('session:expired', (resultat) => {
+                noter('WS', 'session:expired', 200);
+                if (session?.sessionId === resultat.sessionId) {
+                    afficherFin(resultat);
+                }
+            });
+        }
+
         function fermerExamen() {
             arreterSession();
             examen = null;
@@ -352,6 +369,7 @@
         }
 
         function deconnecter() {
+            canal?.disconnect();
             compte = null;
             sessionStorage.removeItem('compte');
             fermerExamen();
@@ -369,6 +387,7 @@
             element('role').textContent = enseignant ? 'Enseignant' : 'Étudiant';
             element('sectionEtudiants').hidden = !enseignant;
             element('journal').replaceChildren();
+            ecouterServeur();
             remplir('examens', [], 'Choisissez une classe.');
             marquerEtape(0);
 
@@ -470,10 +489,12 @@
         }
 
         function afficherFin(resultat) {
+            const finPrevue = session.expected_end_time;
             arreterSession();
             marquerEtape(3);
             preparer('Terminé', 'pastille alerte', 0, `terminé à ${heure(resultat.end_time)}`);
-            avertir('La session est terminée.');
+            const tempsEcoule = new Date(resultat.end_time) >= new Date(finPrevue);
+            avertir(tempsEcoule ? 'Temps écoulé : le serveur a fermé la session.' : 'La session est terminée.');
         }
 
         async function envoyerSignal() {
@@ -497,7 +518,7 @@
             dessiner(restant);
             if (restant <= 0) {
                 clearInterval(horloge);
-                envoyerSignal();
+                element('finPrevue').textContent = 'en attente du serveur';
             }
         }
 
