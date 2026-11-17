@@ -312,9 +312,10 @@
             element(id).replaceChildren(...(lignes.length ? lignes : [creer('p', 'vide', vide)]));
         }
 
-        function carteChoix(liste, titre, sousTitre, action) {
+        function carteChoix(liste, id, titre, sousTitre, action) {
             const bouton = creer('button', 'element');
             bouton.type = 'button';
+            bouton.dataset.id = id;
             bouton.append(creer('strong', '', titre), creer('span', 'doux', sousTitre));
             bouton.addEventListener('click', () => {
                 if (session) {
@@ -396,7 +397,7 @@
                 return;
             }
             remplir('classes', classes.map((classe) =>
-                carteChoix('classes', classe.name, classe.term_session, () => afficherExamens(classe)),
+                carteChoix('classes', classe.id, classe.name, classe.term_session, () => afficherExamens(classe)),
             ), 'Aucune classe.');
 
             if (enseignant) {
@@ -404,6 +405,8 @@
                 element('recherche').value = '';
                 afficherEtudiants();
             }
+
+            await reprendreExamen(classes);
         }
 
         function afficherEtudiants() {
@@ -425,7 +428,7 @@
                 return;
             }
             remplir('examens', examens.map((choix) => {
-                const carte = carteChoix('examens', choix.name, `${choix.duration_minutes} min · jusqu'au ${new Date(choix.end_date).toLocaleDateString('fr-CA')}`, () => afficherExamen(choix));
+                const carte = carteChoix('examens', choix.id, choix.name, `${choix.duration_minutes} min · jusqu'au ${new Date(choix.end_date).toLocaleDateString('fr-CA')}`, () => afficherExamen(choix));
                 const maintenant = Date.now();
                 const [texte, couleur] = maintenant < new Date(choix.start_date)
                     ? ['À venir', 'alerte']
@@ -522,7 +525,7 @@
             }
         }
 
-        element('commencer').addEventListener('click', async () => {
+        async function commencerExamen() {
             const choisi = examen;
             element('commencer').disabled = true;
             const nouvelle = await appeler(`/exams/${choisi.id}/sessions`, { methode: 'POST' });
@@ -543,6 +546,34 @@
             horloge = setInterval(actualiser, 250);
             signal = setInterval(envoyerSignal, INTERVALLE_SIGNAL);
             envoyerSignal();
+        }
+
+        function marquerChoix(liste, id) {
+            element(liste).querySelector(`[data-id="${id}"]`)?.classList.add('actif');
+        }
+
+        async function reprendreExamen(classes) {
+            const enCoursActuel = (await appeler('/sessions/current'))?.session;
+            const classe = classes.find((c) => c.id === enCoursActuel?.exam.class_id);
+            if (!classe) {
+                return;
+            }
+            marquerChoix('classes', classe.id);
+            await afficherExamens(classe);
+            marquerChoix('examens', enCoursActuel.exam.id);
+            await afficherExamen(enCoursActuel.exam);
+            if (examen) {
+                await commencerExamen();
+                avertir('Retour à votre examen en cours.');
+            }
+        }
+
+        element('commencer').addEventListener('click', commencerExamen);
+
+        window.addEventListener('beforeunload', (evenement) => {
+            if (session) {
+                evenement.preventDefault();
+            }
         });
 
         element('terminer').addEventListener('click', async () => {

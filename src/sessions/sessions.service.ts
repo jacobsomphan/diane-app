@@ -83,6 +83,19 @@ export class SessionsService {
         }
     }
 
+    async current(user: AuthUser) {
+        const session = await this.prisma.examSession.findFirst({
+            where: { student_id: user.id, status: 'IN_PROGRESS', expected_end_time: { gt: new Date() } },
+            orderBy: { start_time: 'desc' },
+            select: {
+                expected_end_time: true,
+                exam: { select: { id: true, name: true, class_id: true } },
+            },
+        });
+
+        return { session };
+    }
+
     async heartbeat(sessionId: string, token: string | undefined, user: AuthUser) {
         const session = await this.getOpenSession(sessionId, token, user);
         const now = new Date();

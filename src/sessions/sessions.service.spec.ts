@@ -100,6 +100,15 @@ describe('SessionsService', () => {
     await expect(service.start('e1', { ...student, id: 't1', role: 'TEACHER' })).resolves.toBeDefined();
   });
 
+  it('retourne la session en cours sans en créer une', async () => {
+    const { service, create, findFirst } = setup();
+    findFirst.mockResolvedValue({ exam: { id: 'e1' } });
+
+    await expect(service.current(student)).resolves.toEqual({ session: { exam: { id: 'e1' } } });
+    expect(findFirst.mock.calls[0][0].where.student_id).toBe('s1');
+    expect(create).not.toHaveBeenCalled();
+  });
+
   const open = (changes: object = {}) => ({
     id: 'x1',
     student_id: 's1',

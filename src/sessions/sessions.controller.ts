@@ -1,4 +1,4 @@
-import { Controller, Headers, HttpCode, Param, Post, Request } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Param, Post, Request } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { SessionsService } from './sessions.service';
@@ -6,6 +6,11 @@ import { SessionsService } from './sessions.service';
 @Controller()
 export class SessionsController {
     constructor(private readonly sessionsService: SessionsService) {}
+
+    @Get('sessions/current')
+    async current(@Request() req: { user: AuthUser }) {
+        return this.sessionsService.current(req.user);
+    }
 
     @Roles('STUDENT', 'TEACHER')
     @Post('exams/:examId/sessions')
