@@ -84,7 +84,15 @@
         #signal { display: flex; justify-content: center; gap: 8px; align-items: center; margin-bottom: 14px; }
         .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 
-        #sectionEtudiants, #sectionJournal { margin-top: 16px; }
+        #simulation { margin-top: 14px; }
+        #sectionRapport, #sectionEtudiants, #sectionJournal { margin-top: 16px; }
+        .defilement { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--bord); vertical-align: top; }
+        tbody tr.choisie { background: var(--accent-pale); }
+        td button { padding: 4px 10px; }
+        #evenements div { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--bord); overflow-wrap: anywhere; }
+        #titreEvenements { margin-top: 18px; }
         #recherche { margin: 0 0 12px; }
         #etudiants { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-height: 340px; overflow-y: auto; }
         .etudiant { padding: 10px 12px; border-radius: 10px; background: var(--fond); overflow-wrap: anywhere; }
@@ -178,6 +186,14 @@
                             <button type="button" class="principal" id="commencer">Commencer l'examen</button>
                             <button type="button" class="danger" id="terminer">Terminer l'examen</button>
                         </div>
+                        <div id="simulation" hidden>
+                            <h3 class="doux">Simuler l'activité de l'étudiant</h3>
+                            <div class="actions">
+                                <button type="button" id="appPermise">Application autorisée</button>
+                                <button type="button" id="appInterdite">Application non autorisée</button>
+                                <button type="button" id="siteBloque">Site bloqué</button>
+                            </div>
+                        </div>
                         <h3 class="doux" style="margin-top: 18px">Sites bloqués</h3>
                         <div class="puces" id="sites"></div>
                         <h3 class="doux">Applications autorisées</h3>
@@ -185,6 +201,23 @@
                     </div>
                 </section>
             </div>
+
+            <section class="carte" id="sectionRapport" hidden>
+                <div class="entete">
+                    <h2>Rapport de l'examen</h2>
+                    <button type="button" id="actualiser">Actualiser</button>
+                </div>
+                <div class="defilement">
+                    <table>
+                        <thead>
+                            <tr><th>Étudiant</th><th>Événements</th><th>Sites bloqués tentés</th><th>Applications suspectes</th><th></th></tr>
+                        </thead>
+                        <tbody id="rapport"></tbody>
+                    </table>
+                </div>
+                <h3 id="titreEvenements" hidden></h3>
+                <div id="evenements"></div>
+            </section>
 
             <section class="carte" id="sectionEtudiants">
                 <h2>Étudiants <span class="pastille" id="nombre"></span></h2>
@@ -365,6 +398,7 @@
         function fermerExamen() {
             arreterSession();
             examen = null;
+            element('sectionRapport').hidden = true;
             element('detail').hidden = true;
             element('aucunExamen').hidden = false;
         }
@@ -447,7 +481,7 @@
             if (!config) {
                 return;
             }
-            examen = { ...choix, duree: config.duration_minutes * 60000 };
+            examen = { ...choix, config, duree: config.duration_minutes * 60000 };
             marquerEtape(2);
             element('aucunExamen').hidden = true;
             element('detail').hidden = false;
@@ -456,6 +490,9 @@
             remplir('sites', config.blocked_sites.map((site) => creer('span', 'pastille danger', site)), 'Aucun');
             remplir('applications', config.allowed_apps.map((nom) => creer('span', 'pastille ok', nom)), 'Aucune');
             preparer('Prêt', 'pastille', examen.duree, 'à votre disposition');
+            if (compte.role === 'TEACHER') {
+                await afficherRapport();
+            }
         }
 
         function preparer(etat, classe, restant, legende) {
@@ -482,6 +519,7 @@
             clearInterval(horloge);
             clearInterval(signal);
             session = null;
+            element('simulation').hidden = true;
         }
 
         function appelerSession(action) {
@@ -542,11 +580,97 @@
             element('etat').className = 'pastille ok';
             element('finPrevue').textContent = `fin à ${heure(session.expected_end_time)}`;
             element('terminer').disabled = false;
+            element('simulation').hidden = false;
             actualiser();
             horloge = setInterval(actualiser, 250);
             signal = setInterval(envoyerSignal, INTERVALLE_SIGNAL);
             envoyerSignal();
         }
+
+        async function envoyerEvenement(type, detail, message) {
+            const reponse = await appeler(`/sessions/${session.sessionId}/logs`, {
+                methode: 'POST',
+                entetes: { 'X-Session-Token': session.sessionToken },
+                corps: { events: [{ type, timestamp: new Date().toISOString(), detail }] },
+            });
+            if (reponse) {
+                avertir(message);
+            }
+        }
+
+        const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)];
+
+        async function afficherRapport() {
+            const choisi = examen;
+            const rapport = await appeler(`/exams/${choisi.id}/report`);
+            if (!rapport || examen !== choisi) {
+                return;
+            }
+            element('sectionRapport').hidden = false;
+            element('titreEvenements').hidden = true;
+            element('evenements').replaceChildren();
+            const lignes = rapport.sessions.map((resultat) => {
+                const ligne = creer('tr', '');
+                const nom = creer('td', '');
+                nom.append(creer('strong', '', resultat.student.name), creer('div', 'doux', new Date(resultat.start_time).toLocaleString('fr-CA')));
+                const applications = creer('td', '', resultat.summary.suspicious_apps.join(', ') || 'Aucune');
+                const action = creer('td', '');
+                const bouton = creer('button', '', 'Détail');
+                bouton.type = 'button';
+                bouton.addEventListener('click', () => {
+                    element('rapport').querySelectorAll('tr').forEach((l) => l.classList.remove('choisie'));
+                    ligne.classList.add('choisie');
+                    afficherEvenements(resultat);
+                });
+                action.appendChild(bouton);
+                ligne.append(nom, creer('td', '', resultat.summary.events), creer('td', '', resultat.summary.blocked_site_attempts), applications, action);
+                return ligne;
+            });
+            if (!lignes.length) {
+                const ligne = creer('tr', '');
+                const cellule = creer('td', 'vide', 'Aucune session pour cet examen.');
+                cellule.colSpan = 5;
+                ligne.appendChild(cellule);
+                lignes.push(ligne);
+            }
+            element('rapport').replaceChildren(...lignes);
+        }
+
+        async function afficherEvenements(resultat) {
+            const choisi = examen;
+            const detail = await appeler(`/sessions/${resultat.session_id}/logs`);
+            if (!detail || examen !== choisi) {
+                return;
+            }
+            element('titreEvenements').textContent = `Événements de ${resultat.student.name}`;
+            element('titreEvenements').hidden = false;
+            remplir('evenements', detail.events.map((evenement) => {
+                const ligne = creer('div', '');
+                ligne.append(
+                    creer('span', 'doux', heure(evenement.timestamp)),
+                    creer('span', `pastille ${evenement.suspicious ? 'danger' : 'ok'}`, evenement.type),
+                    creer('span', '', evenement.detail.processName ?? evenement.detail.url ?? ''),
+                );
+                return ligne;
+            }), 'Aucun événement.');
+        }
+
+        element('actualiser').addEventListener('click', afficherRapport);
+
+        element('appPermise').addEventListener('click', () => {
+            const processName = `${auHasard(examen.config.allowed_apps).toLowerCase().replace(/\s+/g, '')}.exe`;
+            envoyerEvenement('app_focus', { processName, durationSeconds: 30 }, `Envoyé : ${processName}`);
+        });
+
+        element('appInterdite').addEventListener('click', () => {
+            const processName = auHasard(['discord.exe', 'spotify.exe', 'steam.exe']);
+            envoyerEvenement('app_launch', { processName }, `Envoyé : ${processName}`);
+        });
+
+        element('siteBloque').addEventListener('click', () => {
+            const url = auHasard(examen.config.blocked_sites);
+            envoyerEvenement('blocked_site_attempt', { url, browser: 'Chrome' }, `Envoyé : ${url}`);
+        });
 
         function marquerChoix(liste, id) {
             element(liste).querySelector(`[data-id="${id}"]`)?.classList.add('actif');
