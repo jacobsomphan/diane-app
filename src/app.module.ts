@@ -9,9 +9,10 @@ import { StudentsModule } from './students/students.module';
 import { ExamsModule } from './exams/exams.module';
 import { ClassesModule } from './classes/classes.module';
 import { SessionsModule } from './sessions/sessions.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule],
+  imports: [ScheduleModule.forRoot(), PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule, ReportsModule],
   controllers: [AppController],
   providers: [
     AppService,
