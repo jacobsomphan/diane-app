@@ -74,8 +74,8 @@ Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
 Content-Type: application/json
 
 {
-  "name": "Jean Tremblay",
-  "email": "jean.tremblay@example.edu",
+  "name": "Alice Smith",
+  "email": "student0@example.edu",
   "password": "securepassword456"
 }
 
@@ -166,3 +166,65 @@ Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
 POST http://localhost:3000/sessions/{{sessionEnseignant.response.body.$.sessionId}}/end
 Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
 X-Session-Token: {{sessionEnseignant.response.body.$.sessionToken}}
+
+###
+
+### 23. Commencer une session pour envoyer des journaux (étudiant). Résultat attendu du test : 201
+# @name sessionJournaux
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 24. Envoyer un lot d'événements. Résultat attendu du test : 201
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+Content-Type: application/json
+
+{
+  "events": [
+    { "type": "app_focus", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "processName": "vscode.exe", "durationSeconds": 45 } },
+    { "type": "app_launch", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "processName": "discord.exe" } },
+    { "type": "blocked_site_attempt", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "url": "chatgpt.com", "browser": "Chrome" } }
+  ]
+}
+
+###
+
+### 25. Envoyer un événement incomplet. Résultat attendu du test : 400
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+Content-Type: application/json
+
+{
+  "events": [
+    { "type": "app_launch", "timestamp": "2026-11-18T14:00:00.000Z", "detail": {} }
+  ]
+}
+
+###
+
+### 26. Terminer la session. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+
+###
+
+### 27. Voir le rapport de l'examen (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/report
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 28. Voir le détail des journaux d'une session (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 29. Voir le rapport en tant qu'étudiant. Résultat attendu du test : 403
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/report
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
