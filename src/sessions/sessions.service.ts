@@ -5,9 +5,12 @@ import type { AuthUser } from '../auth/auth-user';
 import { ExamsService } from '../exams/exams.service';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { LogEventDto } from './dto/create-logs.dto';
 import { SessionsGateway } from './sessions.gateway';
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+const LATE_LOGS_DELAY = 60 * 1000;
 
 @Injectable()
 export class SessionsService {
@@ -146,7 +149,37 @@ export class SessionsService {
         return { status: 'COMPLETED' as const, end_time };
     }
 
+    async addLogs(sessionId: string, token: string | undefined, user: AuthUser, events: LogEventDto[]) {
+        const session = await this.getOwnSession(sessionId, token, user);
+        const justEnded = session.end_time !== null && Date.now() - session.end_time.getTime() < LATE_LOGS_DELAY;
+
+        if (session.status !== 'IN_PROGRESS' && !justEnded) {
+            throw new ConflictException('La session est terminée');
+        }
+
+        const { count } = await this.prisma.eventLog.createMany({
+            data: events.map((event) => ({
+                session_id: sessionId,
+                type: event.type,
+                timestamp: new Date(event.timestamp),
+                detail: event.detail,
+            })),
+        });
+
+        return { count };
+    }
+
     private async getOpenSession(sessionId: string, token: string | undefined, user: AuthUser) {
+        const session = await this.getOwnSession(sessionId, token, user);
+
+        if (session.status !== 'IN_PROGRESS') {
+            throw new ConflictException('La session est terminée');
+        }
+
+        return session;
+    }
+
+    private async getOwnSession(sessionId: string, token: string | undefined, user: AuthUser) {
         const session = await this.prisma.examSession.findUnique({ where: { id: sessionId } });
 
         if (!session) {
@@ -155,10 +188,6 @@ export class SessionsService {
 
         if (session.student_id !== user.id || !token || session.session_token !== hashToken(token)) {
             throw new ForbiddenException('Vous n\'avez pas accès à cette session');
-        }
-
-        if (session.status !== 'IN_PROGRESS') {
-            throw new ConflictException('La session est terminée');
         }
 
         return session;

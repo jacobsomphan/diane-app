@@ -36,6 +36,9 @@ describe('Sessions d\'examen (e2e)', () => {
           sessions: [],
         }),
       },
+      eventLog: {
+        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+      },
       examSession: {
         create: async () => ({ id: 'x2' }),
         findUnique: async () => ({
@@ -43,6 +46,7 @@ describe('Sessions d\'examen (e2e)', () => {
           student_id: 's1',
           status: 'IN_PROGRESS',
           session_token: hashToken('jeton'),
+          end_time: null,
           expected_end_time: new Date(Date.now() + 60000),
         }),
         update: async () => ({}),
@@ -101,4 +105,32 @@ describe('Sessions d\'examen (e2e)', () => {
   it('accepte le signal de présence du bon étudiant', async () => {
     await heartbeat(await tokenFor('student@example.edu'), 'jeton').expect(200);
   });
+
+  const sendLogs = async (event: object) => {
+    const token = await tokenFor('student@example.edu');
+    return request(app.getHttpServer())
+      .post('/sessions/x1/logs')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Session-Token', 'jeton')
+      .send({ events: [{ timestamp: new Date().toISOString(), ...event }] });
+  };
+
+  it('accepte un lot d\'événements valide', async () => {
+    const response = await sendLogs({ type: 'app_launch', detail: { processName: 'a.exe' } });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({ count: 1 });
+  });
+
+  it.each([
+    ['un type inconnu', { type: 'autre', detail: {} }],
+    ['un détail incomplet', { type: 'app_focus', detail: { processName: 'a.exe' } }],
+    ['un champ en trop', { type: 'app_launch', detail: { processName: 'a.exe', autre: 'x' } }],
+    ['un champ inconnu', { type: 'app_launch', detail: { processName: 'a.exe' }, autre: 'x' }],
+  ])('refuse un événement avec %s', async (_, event) => {
+    const response = await sendLogs(event);
+
+    expect(response.status).toBe(400);
+  });
+
 });

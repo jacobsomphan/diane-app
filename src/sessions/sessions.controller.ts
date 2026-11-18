@@ -1,6 +1,7 @@
-import { Controller, Get, Headers, HttpCode, Param, Post, Request } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Request } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CreateLogsDto } from './dto/create-logs.dto';
 import { SessionsService } from './sessions.service';
 
 @Controller()
@@ -38,5 +39,16 @@ export class SessionsController {
         @Request() req: { user: AuthUser },
     ) {
         return this.sessionsService.end(sessionId, token, req.user);
+    }
+
+    @Roles('STUDENT', 'TEACHER')
+    @Post('sessions/:sessionId/logs')
+    async addLogs(
+        @Param('sessionId') sessionId: string,
+        @Headers('x-session-token') token: string | undefined,
+        @Body() body: CreateLogsDto,
+        @Request() req: { user: AuthUser },
+    ) {
+        return this.sessionsService.addLogs(sessionId, token, req.user, body.events);
     }
 }

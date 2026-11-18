@@ -200,4 +200,41 @@ describe('SessionsService', () => {
     expect(notifyExpired).not.toHaveBeenCalled();
   });
 
+
+  const events = [{ type: 'app_launch', timestamp: new Date().toISOString(), detail: { processName: 'a.exe' } }];
+
+  const logsFor = (session: object) => {
+    const createMany = jest.fn().mockResolvedValue({ count: 1 });
+    const findUnique = jest.fn().mockResolvedValue(session);
+    const service = new SessionsService(
+      { examSession: { findUnique }, eventLog: { createMany } } as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, createMany };
+  };
+
+  it.each([
+    ['en cours', open({ end_time: null })],
+    ['terminée depuis moins d\'une minute', open({ status: 'COMPLETED', end_time: new Date(Date.now() - 5000) })],
+  ])('enregistre les événements d\'une session %s', async (_, session) => {
+    const { service, createMany } = logsFor(session);
+
+    await expect(service.addLogs('x1', 'jeton', student, events)).resolves.toEqual({ count: 1 });
+    expect(createMany.mock.calls[0][0].data[0]).toMatchObject({ session_id: 'x1', type: 'app_launch' });
+  });
+
+  it('refuse les événements d\'une session terminée depuis longtemps', async () => {
+    const { service, createMany } = logsFor(open({ status: 'COMPLETED', end_time: new Date(Date.now() - 2 * minute) }));
+
+    await expect(service.addLogs('x1', 'jeton', student, events)).rejects.toThrow(ConflictException);
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('refuse les événements avec un mauvais jeton', async () => {
+    const { service } = logsFor(open({ end_time: null }));
+
+    await expect(service.addLogs('x1', 'autre', student, events)).rejects.toThrow(ForbiddenException);
+  });
+
 });
