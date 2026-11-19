@@ -71,6 +71,38 @@ export class ClassesService {
         return { class_id: classId, student: { id: student.id, name: student.name, email: student.email } };
     }
 
+    async removeStudent(classId: string, studentId: string, user: AuthUser) {
+        await this.checkMembership(classId, user);
+
+        const student = await this.prisma.user.findFirst({
+            where: { id: studentId, role: 'STUDENT', classes: { some: { id: classId } } },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                sessions: {
+                    where: { status: 'IN_PROGRESS', expected_end_time: { gt: new Date() }, exam: { class_id: classId } },
+                    select: { id: true },
+                },
+            },
+        });
+
+        if (!student) {
+            throw new NotFoundException('Cet étudiant n\'est pas inscrit à cette classe');
+        }
+
+        if (student.sessions.length > 0) {
+            throw new ConflictException('L\'étudiant a un examen en cours dans cette classe');
+        }
+
+        await this.prisma.class.update({
+            where: { id: classId },
+            data: { students: { disconnect: { id: student.id } } },
+        });
+
+        return { class_id: classId, student: { id: student.id, name: student.name, email: student.email } };
+    }
+
     private async checkMembership(classId: string, user: AuthUser) {
         const membership = await this.prisma.class.findFirst({
             where: { id: classId, students: { some: { id: user.id } } },

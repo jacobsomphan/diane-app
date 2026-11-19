@@ -56,4 +56,12 @@ describe('Gestion des classes (e2e)', () => {
   it('refuse une classe sans session', async () => {
     await createClass('t1', { name: 'Réseautique' }).expect(400);
   });
+
+  it('interdit à un étudiant de retirer quelqu\'un d\'une classe', async () => {
+    await request(app.getHttpServer())
+      .delete('/classes/c1/students/s2')
+      .set('Authorization', `Bearer ${app.get(JwtService).sign({ sub: 's1' })}`)
+      .expect(403);
+  });
+
 });

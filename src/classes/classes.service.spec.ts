@@ -81,4 +81,25 @@ describe('ClassesService', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
+
+  const enrolled = { ...found, sessions: [] as object[] };
+
+  it('retire un étudiant de la classe', async () => {
+    const { service, update } = enrollment({ id: 'c1' }, enrolled);
+
+    await expect(service.removeStudent('c1', 's2', teacher)).resolves.toMatchObject({ class_id: 'c1' });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { students: { disconnect: { id: 's2' } } } });
+  });
+
+  it.each([
+    ['dans la classe d\'un autre enseignant', null, enrolled, ForbiddenException],
+    ['d\'un étudiant qui n\'est pas inscrit', { id: 'c1' }, null, NotFoundException],
+    ['pendant un examen', { id: 'c1' }, { ...enrolled, sessions: [{ id: 'x1' }] }, ConflictException],
+  ])('refuse un retrait %s', async (_, membership, student, error) => {
+    const { service, update } = enrollment(membership, student);
+
+    await expect(service.removeStudent('c1', 's2', teacher)).rejects.toThrow(error);
+    expect(update).not.toHaveBeenCalled();
+  });
+
 });
