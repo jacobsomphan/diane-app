@@ -1,9 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AuthUser } from '../auth/auth-user';
+import { memberSelect } from '../classes/class-access';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -70,15 +73,54 @@ export class StudentsService {
     });
   }
 
-  async deleteStudent(id: string) {
+  async deleteStudent(id: string, teacher: AuthUser) {
     const existing = await this.prisma.user.findFirst({
       where: { id, role: 'STUDENT' },
+      select: {
+        classes: {
+          where: { students: { none: { id: teacher.id } } },
+          select: { id: true },
+        },
+        sessions: {
+          select: {
+            status: true,
+            expected_end_time: true,
+            exam: {
+              select: {
+                class: { select: { students: memberSelect(teacher.id) } },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existing) {
       throw new NotFoundException(
         `Aucun étudiant trouvé avec l'identifiant ${id}`,
       );
+    }
+
+    const elsewhere = existing.sessions.some(
+      (session) => session.exam.class.students.length === 0,
+    );
+
+    if (existing.classes.length > 0 || elsewhere) {
+      throw new ForbiddenException(
+        "Cet étudiant a des cours avec d'autres enseignants",
+      );
+    }
+
+    const now = new Date();
+    const writing = existing.sessions.some(
+      (session) =>
+        session.status === 'IN_PROGRESS' &&
+        session.expected_end_time !== null &&
+        session.expected_end_time > now,
+    );
+
+    if (writing) {
+      throw new ConflictException("L'étudiant a un examen en cours");
     }
 
     return this.prisma.user.delete({

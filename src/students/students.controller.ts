@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  Request,
+} from '@nestjs/common';
+import type { AuthUser } from '../auth/auth-user';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -24,7 +33,10 @@ export class StudentsController {
   }
 
   @Delete(':id')
-  async deleteStudent(@Param('id') id: string) {
-    return this.studentsService.deleteStudent(id);
+  async deleteStudent(
+    @Param('id') id: string,
+    @Request() req: { user: AuthUser },
+  ) {
+    return this.studentsService.deleteStudent(id, req.user);
   }
 }
