@@ -1,10 +1,7 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertMember, memberSelect } from '../classes/class-access';
 import { suspiciousApp } from './suspicious-app';
 
 @Injectable()
@@ -18,7 +15,7 @@ export class ReportsService {
         configuration: true,
         class: {
           select: {
-            students: { where: { id: user.id }, select: { id: true } },
+            students: memberSelect(user.id),
           },
         },
         sessions: {
@@ -36,9 +33,7 @@ export class ReportsService {
       throw new NotFoundException('Examen introuvable');
     }
 
-    if (exam.class.students.length === 0) {
-      throw new ForbiddenException("Vous n'avez pas accès à cet examen");
-    }
+    assertMember(exam.class, "Vous n'avez pas accès à cet examen");
 
     return {
       exam_id: exam.id,
@@ -86,7 +81,7 @@ export class ReportsService {
             configuration: { select: { allowed_apps: true } },
             class: {
               select: {
-                students: { where: { id: user.id }, select: { id: true } },
+                students: memberSelect(user.id),
               },
             },
           },
@@ -98,9 +93,7 @@ export class ReportsService {
       throw new NotFoundException('Session introuvable');
     }
 
-    if (session.exam.class.students.length === 0) {
-      throw new ForbiddenException("Vous n'avez pas accès à cette session");
-    }
+    assertMember(session.exam.class, "Vous n'avez pas accès à cette session");
 
     return {
       session_id: session.id,

@@ -1,11 +1,11 @@
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertClassMember } from './class-access';
 import type { CreateClassDto } from './dto/create-class.dto';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class ClassesService {
   }
 
   async getExams(classId: string, user: AuthUser) {
-    await this.checkMembership(classId, user);
+    await assertClassMember(this.prisma, classId, user.id);
 
     const now = new Date();
     const activeWindow = { start_date: { lte: now }, end_date: { gt: now } };
@@ -53,7 +53,7 @@ export class ClassesService {
   }
 
   async enrollStudent(classId: string, email: string, user: AuthUser) {
-    await this.checkMembership(classId, user);
+    await assertClassMember(this.prisma, classId, user.id);
 
     const student = await this.prisma.user.findFirst({
       where: { email, role: 'STUDENT' },
@@ -85,7 +85,7 @@ export class ClassesService {
   }
 
   async removeStudent(classId: string, studentId: string, user: AuthUser) {
-    await this.checkMembership(classId, user);
+    await assertClassMember(this.prisma, classId, user.id);
 
     const student = await this.prisma.user.findFirst({
       where: {
@@ -129,15 +129,5 @@ export class ClassesService {
       class_id: classId,
       student: { id: student.id, name: student.name, email: student.email },
     };
-  }
-
-  private async checkMembership(classId: string, user: AuthUser) {
-    const membership = await this.prisma.class.findFirst({
-      where: { id: classId, students: { some: { id: user.id } } },
-    });
-
-    if (!membership) {
-      throw new ForbiddenException("Vous n'avez pas accès à cette classe");
-    }
   }
 }

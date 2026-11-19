@@ -6,6 +6,11 @@ import {
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertClassMember,
+  assertMember,
+  memberSelect,
+} from '../classes/class-access';
 import type { CreateExamDto } from './dto/create-exam.dto';
 import type { SetConfigurationDto } from './dto/set-configuration.dto';
 
@@ -34,7 +39,7 @@ export class ExamsService {
         configuration: true,
         class: {
           select: {
-            students: { where: { id: user.id }, select: { id: true } },
+            students: memberSelect(user.id),
           },
         },
         sessions: {
@@ -48,9 +53,7 @@ export class ExamsService {
       throw new NotFoundException('Examen introuvable');
     }
 
-    if (exam.class.students.length === 0) {
-      throw new ForbiddenException("Vous n'avez pas accès à cet examen");
-    }
+    assertMember(exam.class, "Vous n'avez pas accès à cet examen");
 
     if (user.role === 'STUDENT') {
       const now = new Date();
@@ -84,13 +87,7 @@ export class ExamsService {
   }
 
   async createExam(data: CreateExamDto, user: AuthUser) {
-    const membership = await this.prisma.class.findFirst({
-      where: { id: data.class_id, students: { some: { id: user.id } } },
-    });
-
-    if (!membership) {
-      throw new ForbiddenException("Vous n'avez pas accès à cette classe");
-    }
+    await assertClassMember(this.prisma, data.class_id, user.id);
 
     const start_date = new Date(data.start_date);
     const end_date = new Date(data.end_date);
@@ -127,7 +124,7 @@ export class ExamsService {
       include: {
         class: {
           select: {
-            students: { where: { id: user.id }, select: { id: true } },
+            students: memberSelect(user.id),
           },
         },
       },
@@ -137,9 +134,7 @@ export class ExamsService {
       throw new NotFoundException('Examen introuvable');
     }
 
-    if (exam.class.students.length === 0) {
-      throw new ForbiddenException("Vous n'avez pas accès à cet examen");
-    }
+    assertMember(exam.class, "Vous n'avez pas accès à cet examen");
 
     const values = {
       blocked_sites: data.blocked_sites,
