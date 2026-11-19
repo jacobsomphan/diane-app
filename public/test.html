@@ -51,6 +51,12 @@
         .onglets button { background: transparent; }
         .onglets button.actif { background: var(--carte); color: var(--accent); font-weight: 600; box-shadow: 0 2px 8px rgba(16, 24, 40, 0.12); }
         label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--doux); }
+        input, textarea, select { font: inherit; color: inherit; }
+        textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); resize: vertical; }
+        #sectionGestion { margin-top: 16px; }
+        #formulaires { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 14px; align-items: start; }
+        #membres div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--bord); overflow-wrap: anywhere; }
+        .etudiant button { margin-top: 6px; padding: 3px 10px; font-size: 0.8rem; }
         input { width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); color: var(--texte); }
         .motDePasse { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
         .motDePasse input { margin: 0; }
@@ -202,6 +208,53 @@
                 </section>
             </div>
 
+            <details class="carte" id="sectionGestion">
+                <summary>Gestion des classes et des examens</summary>
+                <div id="formulaires">
+                    <form id="formClasse">
+                        <h2>Nouvelle classe</h2>
+                        <label>Nom<input name="name" maxlength="100" required></label>
+                        <label>Session<input name="term_session" maxlength="50" value="Hiver 2027" required></label>
+                        <button class="principal">Créer la classe</button>
+                    </form>
+                    <form id="formEtudiant">
+                        <h2>Nouvel étudiant</h2>
+                        <label>Nom<input name="name" required></label>
+                        <label>Courriel<input name="email" type="email" required></label>
+                        <label>Mot de passe<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+                        <button class="principal">Ajouter l'étudiant</button>
+                    </form>
+                    <div>
+                        <form id="formInscription">
+                            <h2>Étudiants de la classe</h2>
+                            <p class="doux" id="nomClasse"></p>
+                            <label>Courriel<input name="email" type="email" list="courriels" required></label>
+                            <datalist id="courriels"></datalist>
+                            <button class="principal">Inscrire</button>
+                        </form>
+                        <div id="membres"></div>
+                    </div>
+                    <form id="formExamen">
+                        <h2>Nouvel examen</h2>
+                        <p class="doux">Dans la classe choisie</p>
+                        <label>Nom<input name="name" maxlength="100" required></label>
+                        <label>Début<input name="start_date" type="datetime-local" required></label>
+                        <label>Fin<input name="end_date" type="datetime-local" required></label>
+                        <label>Durée (minutes)<input name="duration_minutes" type="number" min="1" max="600" value="60" required></label>
+                        <label>Tentatives<input name="allowed_attempts" type="number" min="1" max="10" value="1" required></label>
+                        <button class="principal">Créer l'examen</button>
+                    </form>
+                    <form id="formConfiguration">
+                        <h2>Configuration</h2>
+                        <p class="doux" id="nomExamen"></p>
+                        <label>Sites bloqués (un par ligne)<textarea name="blocked_sites" rows="3"></textarea></label>
+                        <label>Applications autorisées (une par ligne)<textarea name="allowed_apps" rows="3"></textarea></label>
+                        <label>Adresse du serveur<input name="server_exception_url" type="url" required></label>
+                        <button class="principal">Enregistrer</button>
+                    </form>
+                </div>
+            </details>
+
             <section class="carte" id="sectionRapport" hidden>
                 <div class="entete">
                     <h2>Rapport de l'examen</h2>
@@ -255,6 +308,8 @@
         let ongletChoisi = 'STUDENT';
         let compte = null;
         let examen = null;
+        let classeChoisie = null;
+        let examenAConfigurer = null;
         let session = null;
         let etudiants = [];
         let horloge = null;
@@ -406,6 +461,8 @@
         function deconnecter() {
             canal?.disconnect();
             compte = null;
+            classeChoisie = null;
+            examenAConfigurer = null;
             sessionStorage.removeItem('compte');
             fermerExamen();
             element('application').hidden = true;
@@ -421,27 +478,191 @@
             element('nom').textContent = compte.nom;
             element('role').textContent = enseignant ? 'Enseignant' : 'Étudiant';
             element('sectionEtudiants').hidden = !enseignant;
+            element('sectionGestion').hidden = !enseignant;
+            classeChoisie = null;
+            examenAConfigurer = null;
+            preparerFormulaires();
             element('journal').replaceChildren();
             ecouterServeur();
             remplir('examens', [], 'Choisissez une classe.');
             marquerEtape(0);
 
-            const classes = await appeler('/classes');
+            const classes = await chargerClasses();
             if (!classes) {
                 return;
             }
-            remplir('classes', classes.map((classe) =>
-                carteChoix('classes', classe.id, classe.name, classe.term_session, () => afficherExamens(classe)),
-            ), 'Aucune classe.');
 
             if (enseignant) {
-                etudiants = await appeler('/students') ?? [];
                 element('recherche').value = '';
-                afficherEtudiants();
+                await chargerEtudiants();
             }
 
             await reprendreExamen(classes);
         }
+
+        async function chargerClasses() {
+            const classes = await appeler('/classes');
+            if (classes) {
+                remplir('classes', classes.map((classe) =>
+                    carteChoix('classes', classe.id, classe.name, classe.term_session, () => afficherExamens(classe)),
+                ), 'Aucune classe.');
+                if (classeChoisie) {
+                    marquerChoix('classes', classeChoisie.id);
+                }
+            }
+            return classes;
+        }
+
+        async function chargerEtudiants() {
+            etudiants = await appeler('/students') ?? [];
+            element('courriels').replaceChildren(...etudiants.map((etudiant) => {
+                const option = document.createElement('option');
+                option.value = etudiant.email;
+                return option;
+            }));
+            afficherEtudiants();
+            afficherMembres();
+        }
+
+        function boutonAction(texte, question, action) {
+            const bouton = creer('button', 'danger', texte);
+            bouton.type = 'button';
+            bouton.addEventListener('click', async () => {
+                if (await confirmer(question)) {
+                    await action();
+                }
+            });
+            return bouton;
+        }
+
+        function afficherMembres() {
+            element('nomClasse').textContent = classeChoisie ? classeChoisie.name : 'Choisissez une classe.';
+            const membres = classeChoisie
+                ? etudiants.filter((e) => e.classes.some((c) => c.id === classeChoisie.id))
+                : [];
+            remplir('membres', membres.map((etudiant) => {
+                const ligne = creer('div', '');
+                const classeId = classeChoisie.id;
+                ligne.append(
+                    creer('span', '', etudiant.name),
+                    boutonAction('Retirer', `Retirer ${etudiant.name} de la classe ?`, async () => {
+                        if (await appeler(`/classes/${classeId}/students/${etudiant.id}`, { methode: 'DELETE' })) {
+                            avertir(`${etudiant.name} a été retiré.`);
+                            await chargerEtudiants();
+                        }
+                    }),
+                );
+                return ligne;
+            }), classeChoisie ? 'Aucun étudiant inscrit.' : '');
+        }
+
+        function preparerFormulaires() {
+            ['formClasse', 'formEtudiant', 'formInscription', 'formExamen', 'formConfiguration'].forEach((id) => element(id).reset());
+            afficherMembres();
+            preparerConfiguration(null, null);
+        }
+
+        function preparerConfiguration(choix, config) {
+            examenAConfigurer = choix;
+            const champs = element('formConfiguration').elements;
+            element('nomExamen').textContent = choix ? choix.name : 'Choisissez un examen.';
+            champs.blocked_sites.value = config?.blocked_sites.join('\n') ?? '';
+            champs.allowed_apps.value = config?.allowed_apps.join('\n') ?? '';
+            champs.server_exception_url.value = config?.server_exception_url ?? location.origin;
+        }
+
+        function surEnvoi(id, action) {
+            element(id).addEventListener('submit', async (evenement) => {
+                evenement.preventDefault();
+                const formulaire = evenement.target;
+                const bouton = evenement.submitter;
+                if (bouton) {
+                    bouton.disabled = true;
+                }
+                await action(Object.fromEntries(new FormData(formulaire)), formulaire);
+                if (bouton) {
+                    bouton.disabled = false;
+                }
+            });
+        }
+
+        function classeRequise() {
+            if (!classeChoisie) {
+                avertir('Choisissez une classe.', true);
+            }
+            return classeChoisie;
+        }
+
+        surEnvoi('formClasse', async (champs, formulaire) => {
+            if (await appeler('/classes', { methode: 'POST', corps: champs })) {
+                formulaire.reset();
+                avertir('Classe créée.');
+                await chargerClasses();
+            }
+        });
+
+        surEnvoi('formEtudiant', async (champs, formulaire) => {
+            if (await appeler('/students', { methode: 'POST', corps: champs })) {
+                formulaire.reset();
+                avertir('Étudiant ajouté.');
+                await chargerEtudiants();
+            }
+        });
+
+        surEnvoi('formInscription', async (champs, formulaire) => {
+            const classe = classeRequise();
+            if (classe && await appeler(`/classes/${classe.id}/students`, { methode: 'POST', corps: champs })) {
+                formulaire.reset();
+                avertir('Étudiant inscrit.');
+                await chargerEtudiants();
+            }
+        });
+
+        surEnvoi('formExamen', async (champs, formulaire) => {
+            const classe = classeRequise();
+            if (!classe) {
+                return;
+            }
+            if (session) {
+                avertir('Terminez l\'examen en cours avant d\'en créer un.', true);
+                return;
+            }
+            const corps = {
+                class_id: classe.id,
+                name: champs.name,
+                start_date: new Date(champs.start_date).toISOString(),
+                end_date: new Date(champs.end_date).toISOString(),
+                duration_minutes: Number(champs.duration_minutes),
+                allowed_attempts: Number(champs.allowed_attempts),
+            };
+            if (await appeler('/exams', { methode: 'POST', corps })) {
+                formulaire.reset();
+                avertir('Examen créé. Choisissez-le pour le configurer.');
+                await afficherExamens(classe);
+            }
+        });
+
+        surEnvoi('formConfiguration', async (champs) => {
+            const choix = examenAConfigurer;
+            if (!choix) {
+                avertir('Choisissez un examen.', true);
+                return;
+            }
+            if (session) {
+                avertir('Terminez l\'examen en cours avant de changer la configuration.', true);
+                return;
+            }
+            const lignes = (texte) => texte.split('\n').map((l) => l.trim()).filter(Boolean);
+            const corps = {
+                blocked_sites: lignes(champs.blocked_sites),
+                allowed_apps: lignes(champs.allowed_apps),
+                server_exception_url: champs.server_exception_url,
+            };
+            if (await appeler(`/exams/${choix.id}/config`, { methode: 'PUT', corps })) {
+                avertir('Configuration enregistrée.');
+                await afficherExamen(choix);
+            }
+        });
 
         function afficherEtudiants() {
             const texte = element('recherche').value.trim().toLowerCase();
@@ -449,7 +670,16 @@
             element('nombre').textContent = trouves.length;
             remplir('etudiants', trouves.map((etudiant) => {
                 const carte = creer('div', 'etudiant');
-                carte.append(creer('strong', '', etudiant.name), creer('div', 'doux', etudiant.email));
+                carte.append(
+                    creer('strong', '', etudiant.name),
+                    creer('div', 'doux', etudiant.email),
+                    boutonAction('Supprimer', `Supprimer définitivement ${etudiant.name} ?`, async () => {
+                        if (await appeler(`/students/${etudiant.id}`, { methode: 'DELETE' })) {
+                            avertir(`${etudiant.name} a été supprimé.`);
+                            await chargerEtudiants();
+                        }
+                    }),
+                );
                 return carte;
             }), 'Aucun étudiant trouvé.');
         }
@@ -457,6 +687,9 @@
         async function afficherExamens(classe) {
             fermerExamen();
             marquerEtape(1);
+            classeChoisie = classe;
+            afficherMembres();
+            preparerConfiguration(null, null);
             const examens = await appeler(`/classes/${classe.id}/exams`);
             if (!examens) {
                 return;
@@ -478,6 +711,9 @@
             fermerExamen();
             marquerEtape(1);
             const config = await appeler(`/exams/${choix.id}/config`);
+            if (compte.role === 'TEACHER') {
+                preparerConfiguration(choix, config);
+            }
             if (!config) {
                 return;
             }
