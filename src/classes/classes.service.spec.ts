@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 
 describe('ClassesService', () => {
@@ -42,4 +42,43 @@ describe('ClassesService', () => {
 
     expect(prisma.exam.findMany.mock.calls[0][0].where).toEqual({ class_id: 'c1' });
   });
+
+  const enrollment = (membership: object | null, found: object | null) => {
+    const update = jest.fn().mockResolvedValue({});
+    const create = jest.fn().mockResolvedValue({ id: 'c2' });
+    const service = new ClassesService({
+      class: { findFirst: jest.fn().mockResolvedValue(membership), update, create },
+      user: { findFirst: jest.fn().mockResolvedValue(found) },
+    } as never);
+    return { service, update, create };
+  };
+
+  const found = { id: 's2', name: 'B', email: 'b@example.edu', classes: [] as object[] };
+
+  it('inscrit l\'enseignant à la classe qu\'il crée', async () => {
+    const { service, create } = enrollment(null, null);
+
+    await service.createClass({ name: 'Réseautique', term_session: 'Hiver 2027' }, teacher);
+
+    expect(create.mock.calls[0][0].data.students).toEqual({ connect: { id: 't1' } });
+  });
+
+  it('inscrit un étudiant à la classe', async () => {
+    const { service, update } = enrollment({ id: 'c1' }, found);
+
+    await expect(service.enrollStudent('c1', 'b@example.edu', teacher)).resolves.toMatchObject({ class_id: 'c1' });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { students: { connect: { id: 's2' } } } });
+  });
+
+  it.each([
+    ['dans la classe d\'un autre enseignant', null, found, ForbiddenException],
+    ['d\'un étudiant introuvable', { id: 'c1' }, null, NotFoundException],
+    ['déjà faite', { id: 'c1' }, { ...found, classes: [{ id: 'c1' }] }, ConflictException],
+  ])('refuse une inscription %s', async (_, membership, student, error) => {
+    const { service, update } = enrollment(membership, student);
+
+    await expect(service.enrollStudent('c1', 'b@example.edu', teacher)).rejects.toThrow(error);
+    expect(update).not.toHaveBeenCalled();
+  });
+
 });

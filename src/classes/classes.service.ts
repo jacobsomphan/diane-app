@@ -1,6 +1,7 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
+import type { CreateClassDto } from './dto/create-class.dto';
 
 @Injectable()
 export class ClassesService {
@@ -14,13 +15,7 @@ export class ClassesService {
     }
 
     async getExams(classId: string, user: AuthUser) {
-        const membership = await this.prisma.class.findFirst({
-            where: { id: classId, students: { some: { id: user.id } } },
-        });
-
-        if (!membership) {
-            throw new ForbiddenException('Vous n\'avez pas accès à cette classe');
-        }
+        await this.checkMembership(classId, user);
 
         const now = new Date();
         const activeWindow = { start_date: { lte: now }, end_date: { gt: now } };
@@ -40,5 +35,49 @@ export class ClassesService {
             },
             orderBy: { name: 'asc' },
         });
+    }
+
+    async createClass(data: CreateClassDto, user: AuthUser) {
+        return this.prisma.class.create({
+            data: {
+                name: data.name,
+                term_session: data.term_session,
+                students: { connect: { id: user.id } },
+            },
+        });
+    }
+
+    async enrollStudent(classId: string, email: string, user: AuthUser) {
+        await this.checkMembership(classId, user);
+
+        const student = await this.prisma.user.findFirst({
+            where: { email, role: 'STUDENT' },
+            select: { id: true, name: true, email: true, classes: { where: { id: classId }, select: { id: true } } },
+        });
+
+        if (!student) {
+            throw new NotFoundException('Étudiant introuvable');
+        }
+
+        if (student.classes.length > 0) {
+            throw new ConflictException('L\'étudiant est déjà inscrit à cette classe');
+        }
+
+        await this.prisma.class.update({
+            where: { id: classId },
+            data: { students: { connect: { id: student.id } } },
+        });
+
+        return { class_id: classId, student: { id: student.id, name: student.name, email: student.email } };
+    }
+
+    private async checkMembership(classId: string, user: AuthUser) {
+        const membership = await this.prisma.class.findFirst({
+            where: { id: classId, students: { some: { id: user.id } } },
+        });
+
+        if (!membership) {
+            throw new ForbiddenException('Vous n\'avez pas accès à cette classe');
+        }
     }
 }

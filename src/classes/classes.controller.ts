@@ -1,6 +1,9 @@
-import { Controller, Get, Param, Request } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Request } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth-user';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { ClassesService } from './classes.service';
+import { CreateClassDto } from './dto/create-class.dto';
+import { EnrollStudentDto } from './dto/enroll-student.dto';
 
 @Controller('classes')
 export class ClassesController {
@@ -14,5 +17,21 @@ export class ClassesController {
     @Get(':classId/exams')
     async getExams(@Param('classId') classId: string, @Request() req: { user: AuthUser }) {
         return this.classesService.getExams(classId, req.user);
+    }
+
+    @Roles('TEACHER')
+    @Post()
+    async createClass(@Body() body: CreateClassDto, @Request() req: { user: AuthUser }) {
+        return this.classesService.createClass(body, req.user);
+    }
+
+    @Roles('TEACHER')
+    @Post(':classId/students')
+    async enrollStudent(
+        @Param('classId') classId: string,
+        @Body() body: EnrollStudentDto,
+        @Request() req: { user: AuthUser },
+    ) {
+        return this.classesService.enrollStudent(classId, body.email, req.user);
     }
 }
