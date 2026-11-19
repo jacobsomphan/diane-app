@@ -17,12 +17,16 @@ describe('Gestion des examens (e2e)', () => {
 
     const prisma = {
       user: {
-        findUnique: async ({ where }: { where: { id: string } }) => users.find((u) => u.id === where.id) ?? null,
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          users.find((u) => u.id === where.id) ?? null,
       },
       class: { findFirst: async () => ({ id: 'c1' }) },
       exam: {
         create: async () => ({ id: 'e1' }),
-        findUnique: async () => ({ id: 'e1', class: { students: [{ id: 't1' }] } }),
+        findUnique: async () => ({
+          id: 'e1',
+          class: { students: [{ id: 't1' }] },
+        }),
       },
       examConfiguration: { upsert: async () => ({ exam_id: 'e1' }) },
     };
@@ -42,7 +46,8 @@ describe('Gestion des examens (e2e)', () => {
     await app.close();
   });
 
-  const bearer = (userId: string) => `Bearer ${app.get(JwtService).sign({ sub: userId })}`;
+  const bearer = (userId: string) =>
+    `Bearer ${app.get(JwtService).sign({ sub: userId })}`;
 
   const exam = {
     class_id: 'c1',
@@ -59,10 +64,16 @@ describe('Gestion des examens (e2e)', () => {
   };
 
   const createExam = (userId: string, body: object) =>
-    request(app.getHttpServer()).post('/exams').set('Authorization', bearer(userId)).send(body);
+    request(app.getHttpServer())
+      .post('/exams')
+      .set('Authorization', bearer(userId))
+      .send(body);
 
   const setConfig = (userId: string, body: object) =>
-    request(app.getHttpServer()).put('/exams/e1/config').set('Authorization', bearer(userId)).send(body);
+    request(app.getHttpServer())
+      .put('/exams/e1/config')
+      .set('Authorization', bearer(userId))
+      .send(body);
 
   it('permet à un enseignant de créer un examen et sa configuration', async () => {
     await createExam('t1', exam).expect(201);

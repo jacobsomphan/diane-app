@@ -17,7 +17,8 @@ describe('Gestion des classes (e2e)', () => {
 
     const prisma = {
       user: {
-        findUnique: async ({ where }: { where: { id: string } }) => users.find((u) => u.id === where.id) ?? null,
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          users.find((u) => u.id === where.id) ?? null,
       },
       class: {
         create: async () => ({ id: 'c1' }),
@@ -42,26 +43,34 @@ describe('Gestion des classes (e2e)', () => {
   const createClass = (userId: string, body: object) =>
     request(app.getHttpServer())
       .post('/classes')
-      .set('Authorization', `Bearer ${app.get(JwtService).sign({ sub: userId })}`)
+      .set(
+        'Authorization',
+        `Bearer ${app.get(JwtService).sign({ sub: userId })}`,
+      )
       .send(body);
 
   it('permet à un enseignant de créer une classe', async () => {
-    await createClass('t1', { name: 'Réseautique', term_session: 'Hiver 2027' }).expect(201);
+    await createClass('t1', {
+      name: 'Réseautique',
+      term_session: 'Hiver 2027',
+    }).expect(201);
   });
 
   it('interdit à un étudiant de créer une classe', async () => {
-    await createClass('s1', { name: 'Réseautique', term_session: 'Hiver 2027' }).expect(403);
+    await createClass('s1', {
+      name: 'Réseautique',
+      term_session: 'Hiver 2027',
+    }).expect(403);
   });
 
   it('refuse une classe sans session', async () => {
     await createClass('t1', { name: 'Réseautique' }).expect(400);
   });
 
-  it('interdit à un étudiant de retirer quelqu\'un d\'une classe', async () => {
+  it("interdit à un étudiant de retirer quelqu'un d'une classe", async () => {
     await request(app.getHttpServer())
       .delete('/classes/c1/students/s2')
       .set('Authorization', `Bearer ${app.get(JwtService).sign({ sub: 's1' })}`)
       .expect(403);
   });
-
 });

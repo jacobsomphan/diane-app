@@ -1,4 +1,4 @@
-import {Controller, Get, Post, Body, Param, Delete} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -6,26 +6,25 @@ import { Roles } from '../auth/decorators/roles.decorator';
 @Roles('TEACHER')
 @Controller('students')
 export class StudentsController {
-    constructor(private readonly studentsService: StudentsService) {}
+  constructor(private readonly studentsService: StudentsService) {}
 
-    @Get()
-    async getAllStudents() {
-        return this.studentsService.getAllStudents();
-    }
+  @Get()
+  async getAllStudents() {
+    return this.studentsService.getAllStudents();
+  }
 
-    @Get(':id')
-    async getStudentById(@Param('id') id: string) {
-        return this.studentsService.getStudentById(id);
-    }
+  @Get(':id')
+  async getStudentById(@Param('id') id: string) {
+    return this.studentsService.getStudentById(id);
+  }
 
-    @Post()
-    async createStudent(@Body() body: CreateStudentDto) {
-        return this.studentsService.createStudent(body);
-    }
+  @Post()
+  async createStudent(@Body() body: CreateStudentDto) {
+    return this.studentsService.createStudent(body);
+  }
 
-
-    @Delete(':id')
-    async deleteStudent(@Param('id') id: string) {
-        return this.studentsService.deleteStudent(id)
-    }
+  @Delete(':id')
+  async deleteStudent(@Param('id') id: string) {
+    return this.studentsService.deleteStudent(id);
+  }
 }

@@ -3,7 +3,12 @@ import { ReportsService } from './reports.service';
 import { suspiciousApp } from './suspicious-app';
 
 describe('ReportsService', () => {
-  const teacher = { id: 't1', name: 'P', email: 'p@example.edu', role: 'TEACHER' as const };
+  const teacher = {
+    id: 't1',
+    name: 'P',
+    email: 'p@example.edu',
+    role: 'TEACHER' as const,
+  };
   const logs = [
     { type: 'app_focus', detail: { processName: 'vscode.exe' } },
     { type: 'app_launch', detail: { processName: 'discord.exe' } },
@@ -23,10 +28,16 @@ describe('ReportsService', () => {
     id: 'x1',
     status: 'COMPLETED',
     logs,
-    exam: { configuration: { allowed_apps: ['VS Code'] }, class: { students: members } },
+    exam: {
+      configuration: { allowed_apps: ['VS Code'] },
+      class: { students: members },
+    },
   });
 
-  const serviceFor = (examResult: object | null, sessionResult: object | null = null) => {
+  const serviceFor = (
+    examResult: object | null,
+    sessionResult: object | null = null,
+  ) => {
     const findExam = jest.fn().mockResolvedValue(examResult);
     const service = new ReportsService({
       exam: { findUnique: findExam },
@@ -52,7 +63,9 @@ describe('ReportsService', () => {
 
     await service.getReport('e1', teacher);
 
-    expect(findExam.mock.calls[0][0].include.sessions.where).toEqual({ student: { role: 'STUDENT' } });
+    expect(findExam.mock.calls[0][0].include.sessions.where).toEqual({
+      student: { role: 'STUDENT' },
+    });
   });
 
   it('indique les événements suspects dans le détail', async () => {
@@ -60,21 +73,34 @@ describe('ReportsService', () => {
 
     const result = await service.getSessionLogs('x1', teacher);
 
-    expect(result.events.map((event) => event.suspicious)).toEqual([false, true, true, true]);
+    expect(result.events.map((event) => event.suspicious)).toEqual([
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 
-  it('refuse un enseignant d\'une autre classe', async () => {
+  it("refuse un enseignant d'une autre classe", async () => {
     const { service } = serviceFor(exam([]), session([]));
 
-    await expect(service.getReport('e1', teacher)).rejects.toThrow(ForbiddenException);
-    await expect(service.getSessionLogs('x1', teacher)).rejects.toThrow(ForbiddenException);
+    await expect(service.getReport('e1', teacher)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.getSessionLogs('x1', teacher)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('signale un examen ou une session introuvable', async () => {
     const { service } = serviceFor(null);
 
-    await expect(service.getReport('e1', teacher)).rejects.toThrow(NotFoundException);
-    await expect(service.getSessionLogs('x1', teacher)).rejects.toThrow(NotFoundException);
+    await expect(service.getReport('e1', teacher)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(service.getSessionLogs('x1', teacher)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it.each([
@@ -82,6 +108,8 @@ describe('ReportsService', () => {
     ['Eclipse.app', null],
     ['chrome.exe', 'chrome.exe'],
   ])('compare %s aux applications autorisées', (processName, expected) => {
-    expect(suspiciousApp('app_launch', { processName }, ['VS Code', 'Eclipse'])).toBe(expected);
+    expect(
+      suspiciousApp('app_launch', { processName }, ['VS Code', 'Eclipse']),
+    ).toBe(expected);
   });
 });

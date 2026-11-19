@@ -12,13 +12,25 @@ import { SessionsModule } from './sessions/sessions.module';
 import { ReportsModule } from './reports/reports.module';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), PrismaModule, AuthModule, StudentsModule, ExamsModule, ClassesModule, SessionsModule, ReportsModule],
+  imports: [
+    ScheduleModule.forRoot(),
+    PrismaModule,
+    AuthModule,
+    StudentsModule,
+    ExamsModule,
+    ClassesModule,
+    SessionsModule,
+    ReportsModule,
+  ],
   controllers: [AppController],
   providers: [
     AppService,
     {
       provide: APP_PIPE,
-      useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }),
+      useValue: new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
     },
   ],
 })

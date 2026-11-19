@@ -1,4 +1,10 @@
-import { buildExams, buildLogs, buildSession, buildStudents, TEACHERS } from './seed-data';
+import {
+  buildExams,
+  buildLogs,
+  buildSession,
+  buildStudents,
+  TEACHERS,
+} from './seed-data';
 
 describe('données de test', () => {
   const now = new Date('2026-11-02T12:00:00Z');
@@ -13,7 +19,9 @@ describe('données de test', () => {
 
   it('contient des examens terminés, en cours et à venir', () => {
     expect(exams.some((e) => e.end_date < now)).toBe(true);
-    expect(exams.some((e) => e.start_date <= now && e.end_date > now)).toBe(true);
+    expect(exams.some((e) => e.start_date <= now && e.end_date > now)).toBe(
+      true,
+    );
     expect(exams.some((e) => e.start_date > now)).toBe(true);
   });
 

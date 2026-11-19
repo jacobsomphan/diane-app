@@ -8,20 +8,43 @@ import { PrismaService } from './../src/prisma/prisma.service';
 
 describe('Validation et rôles (e2e)', () => {
   let app: INestApplication<App>;
-  let users: { id: string; name: string; email: string; password: string; role: string }[];
+  let users: {
+    id: string;
+    name: string;
+    email: string;
+    password: string;
+    role: string;
+  }[];
 
   beforeAll(async () => {
     const password = await bcrypt.hash('password123', 4);
     users = [
-      { id: 's1', name: 'Student', email: 'student@example.edu', password, role: 'STUDENT' },
-      { id: 't1', name: 'Teacher', email: 'teacher@example.edu', password, role: 'TEACHER' },
+      {
+        id: 's1',
+        name: 'Student',
+        email: 'student@example.edu',
+        password,
+        role: 'STUDENT',
+      },
+      {
+        id: 't1',
+        name: 'Teacher',
+        email: 'teacher@example.edu',
+        password,
+        role: 'TEACHER',
+      },
     ];
 
     const prisma = {
       examSession: { findMany: async () => [] },
       user: {
-        findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
-          users.find((u) => u.id === where.id || u.email === where.email) ?? null,
+        findUnique: async ({
+          where,
+        }: {
+          where: { id?: string; email?: string };
+        }) =>
+          users.find((u) => u.id === where.id || u.email === where.email) ??
+          null,
         findMany: async () => [],
       },
     };
@@ -56,7 +79,7 @@ describe('Validation et rôles (e2e)', () => {
       .expect(400);
   });
 
-  it('refuse l\'accès à /students sans jeton', () => {
+  it("refuse l'accès à /students sans jeton", () => {
     return request(app.getHttpServer()).get('/students').expect(401);
   });
 
@@ -76,12 +99,17 @@ describe('Validation et rôles (e2e)', () => {
       .expect(200);
   });
 
-  it('refuse un champ inconnu à la création d\'un étudiant', async () => {
+  it("refuse un champ inconnu à la création d'un étudiant", async () => {
     const token = await tokenFor('teacher@example.edu');
     await request(app.getHttpServer())
       .post('/students')
       .set('Authorization', `Bearer ${token}`)
-      .send({ name: 'A', email: 'a@example.edu', password: 'password123', role: 'TEACHER' })
+      .send({
+        name: 'A',
+        email: 'a@example.edu',
+        password: 'password123',
+        role: 'TEACHER',
+      })
       .expect(400);
   });
 });

@@ -8,10 +8,7 @@ describe('StudentsService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        StudentsService,
-        { provide: PrismaService, useValue: {} },
-      ],
+      providers: [StudentsService, { provide: PrismaService, useValue: {} }],
     }).compile();
 
     service = module.get<StudentsService>(StudentsService);
@@ -22,11 +19,20 @@ describe('StudentsService', () => {
   });
 
   it('refuse un courriel déjà utilisé', async () => {
-    const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ id: '1' }), create: jest.fn() } };
+    const prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ id: '1' }),
+        create: jest.fn(),
+      },
+    };
     const students = new StudentsService(prisma as never);
 
     await expect(
-      students.createStudent({ name: 'A', email: 'a@example.edu', password: 'password123' }),
+      students.createStudent({
+        name: 'A',
+        email: 'a@example.edu',
+        password: 'password123',
+      }),
     ).rejects.toThrow(ConflictException);
     expect(prisma.user.create).not.toHaveBeenCalled();
   });

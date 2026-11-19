@@ -4,8 +4,8 @@ import { ClassesController } from './classes.controller';
 import { ClassesService } from './classes.service';
 
 @Module({
-    imports: [PrismaModule],
-    controllers: [ClassesController],
-    providers: [ClassesService],
+  imports: [PrismaModule],
+  controllers: [ClassesController],
+  providers: [ClassesService],
 })
 export class ClassesModule {}

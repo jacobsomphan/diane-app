@@ -15,7 +15,7 @@ describe('RolesGuard', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('autorise tout utilisateur lorsqu\'aucun rôle n\'est requis', () => {
+  it("autorise tout utilisateur lorsqu'aucun rôle n'est requis", () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
     expect(guard.canActivate(contextFor('STUDENT'))).toBe(true);
   });
@@ -25,7 +25,7 @@ describe('RolesGuard', () => {
     expect(guard.canActivate(contextFor('TEACHER'))).toBe(true);
   });
 
-  it('refuse un utilisateur n\'ayant pas le rôle requis', () => {
+  it("refuse un utilisateur n'ayant pas le rôle requis", () => {
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['TEACHER']);
     expect(guard.canActivate(contextFor('STUDENT'))).toBe(false);
   });

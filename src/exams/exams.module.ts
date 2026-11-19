@@ -7,6 +7,6 @@ import { ExamsService } from './exams.service';
   imports: [PrismaModule],
   controllers: [ExamsController],
   providers: [ExamsService],
-  exports: [ExamsService]
+  exports: [ExamsService],
 })
 export class ExamsModule {}

@@ -9,6 +9,6 @@ import { SessionsService } from './sessions.service';
 @Module({
   imports: [PrismaModule, ExamsModule, AuthModule],
   controllers: [SessionsController],
-  providers: [SessionsService, SessionsGateway]
+  providers: [SessionsService, SessionsGateway],
 })
 export class SessionsModule {}

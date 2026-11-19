@@ -18,14 +18,26 @@ describe('Rapports (e2e)', () => {
 
     const prisma = {
       user: {
-        findUnique: async ({ where }: { where: { id: string } }) => users.find((u) => u.id === where.id) ?? null,
+        findUnique: async ({ where }: { where: { id: string } }) =>
+          users.find((u) => u.id === where.id) ?? null,
       },
       exam: {
-        findUnique: async ({ include }: { include: { class: { select: { students: { where: { id: string } } } } } }) => ({
+        findUnique: async ({
+          include,
+        }: {
+          include: {
+            class: { select: { students: { where: { id: string } } } };
+          };
+        }) => ({
           id: 'e1',
           name: 'Examen',
           configuration: null,
-          class: { students: include.class.select.students.where.id === 't1' ? [{ id: 't1' }] : [] },
+          class: {
+            students:
+              include.class.select.students.where.id === 't1'
+                ? [{ id: 't1' }]
+                : [],
+          },
           sessions: [],
         }),
       },
@@ -50,15 +62,22 @@ describe('Rapports (e2e)', () => {
   const report = (userId: string) =>
     request(app.getHttpServer())
       .get('/exams/e1/report')
-      .set('Authorization', `Bearer ${app.get(JwtService).sign({ sub: userId })}`);
+      .set(
+        'Authorization',
+        `Bearer ${app.get(JwtService).sign({ sub: userId })}`,
+      );
 
-  it('permet à l\'enseignant de la classe de voir le rapport', async () => {
+  it("permet à l'enseignant de la classe de voir le rapport", async () => {
     const response = await report('t1').expect(200);
 
-    expect(response.body).toEqual({ exam_id: 'e1', name: 'Examen', sessions: [] });
+    expect(response.body).toEqual({
+      exam_id: 'e1',
+      name: 'Examen',
+      sessions: [],
+    });
   });
 
-  it('refuse l\'enseignant d\'une autre classe', async () => {
+  it("refuse l'enseignant d'une autre classe", async () => {
     await report('t2').expect(403);
   });
 

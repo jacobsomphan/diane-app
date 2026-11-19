@@ -6,7 +6,7 @@ import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { SessionsService } from './../src/sessions/sessions.service';
 
-describe('Notifications de fin d\'examen (e2e)', () => {
+describe("Notifications de fin d'examen (e2e)", () => {
   let app: INestApplication;
   let address: string;
   const sockets: Socket[] = [];
@@ -15,7 +15,9 @@ describe('Notifications de fin d\'examen (e2e)', () => {
   beforeAll(async () => {
     const prisma = {
       examSession: {
-        findMany: async () => [{ id: 'x1', student_id: 's1', expected_end_time: end_time }],
+        findMany: async () => [
+          { id: 'x1', student_id: 's1', expected_end_time: end_time },
+        ],
         updateMany: async () => ({ count: 1 }),
       },
     };
@@ -38,14 +40,19 @@ describe('Notifications de fin d\'examen (e2e)', () => {
   });
 
   const connect = (token: string) => {
-    const socket = io(address, { auth: { token }, transports: ['websocket'], reconnection: false });
+    const socket = io(address, {
+      auth: { token },
+      transports: ['websocket'],
+      reconnection: false,
+    });
     sockets.push(socket);
     return socket;
   };
 
   const tokenFor = (sub: string) => app.get(JwtService).sign({ sub });
 
-  const received = (socket: Socket, event: string) => new Promise((resolve) => socket.once(event, resolve));
+  const received = (socket: Socket, event: string) =>
+    new Promise((resolve) => socket.once(event, resolve));
 
   it('refuse une connexion avec un jeton invalide', async () => {
     const error = await received(connect('mauvais'), 'connect_error');
@@ -53,7 +60,7 @@ describe('Notifications de fin d\'examen (e2e)', () => {
     expect(error).toMatchObject({ message: 'Jeton invalide' });
   });
 
-  it('avertit seulement l\'étudiant concerné', async () => {
+  it("avertit seulement l'étudiant concerné", async () => {
     const owner = connect(tokenFor('s1'));
     const other = connect(tokenFor('s2'));
     await Promise.all([received(owner, 'connect'), received(other, 'connect')]);
@@ -63,7 +70,10 @@ describe('Notifications de fin d\'examen (e2e)', () => {
     const notification = received(owner, 'session:expired');
     await app.get(SessionsService).closeExpired();
 
-    await expect(notification).resolves.toEqual({ sessionId: 'x1', end_time: end_time.toISOString() });
+    await expect(notification).resolves.toEqual({
+      sessionId: 'x1',
+      end_time: end_time.toISOString(),
+    });
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(otherEvent).not.toHaveBeenCalled();
   });

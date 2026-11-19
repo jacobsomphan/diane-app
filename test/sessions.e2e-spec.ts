@@ -7,37 +7,79 @@ import { hashToken } from './../src/sessions/sessions.service';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 
-describe('Sessions d\'examen (e2e)', () => {
+describe("Sessions d'examen (e2e)", () => {
   let app: INestApplication<App>;
-  let users: { id: string; name: string; email: string; password: string; role: string }[];
+  let users: {
+    id: string;
+    name: string;
+    email: string;
+    password: string;
+    role: string;
+  }[];
 
   beforeAll(async () => {
     const password = await bcrypt.hash('password123', 4);
     users = [
-      { id: 's1', name: 'Student', email: 'student@example.edu', password, role: 'STUDENT' },
-      { id: 't1', name: 'Teacher', email: 'teacher@example.edu', password, role: 'TEACHER' },
-      { id: 't2', name: 'Other', email: 'other@example.edu', password, role: 'TEACHER' },
+      {
+        id: 's1',
+        name: 'Student',
+        email: 'student@example.edu',
+        password,
+        role: 'STUDENT',
+      },
+      {
+        id: 't1',
+        name: 'Teacher',
+        email: 'teacher@example.edu',
+        password,
+        role: 'TEACHER',
+      },
+      {
+        id: 't2',
+        name: 'Other',
+        email: 'other@example.edu',
+        password,
+        role: 'TEACHER',
+      },
     ];
 
     const prisma = {
       user: {
-        findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
-          users.find((u) => u.id === where.id || u.email === where.email) ?? null,
+        findUnique: async ({
+          where,
+        }: {
+          where: { id?: string; email?: string };
+        }) =>
+          users.find((u) => u.id === where.id || u.email === where.email) ??
+          null,
       },
       exam: {
-        findUnique: async ({ include }: { include: { class: { select: { students: { where: { id: string } } } } } }) => ({
+        findUnique: async ({
+          include,
+        }: {
+          include: {
+            class: { select: { students: { where: { id: string } } } };
+          };
+        }) => ({
           id: 'e1',
           start_date: new Date(Date.now() - 60000),
           end_date: new Date(Date.now() + 60000),
           duration_minutes: 30,
           allowed_attempts: 1,
           configuration: {},
-          class: { students: include.class.select.students.where.id === 't2' ? [] : [{ id: 't1' }] },
+          class: {
+            students:
+              include.class.select.students.where.id === 't2'
+                ? []
+                : [{ id: 't1' }],
+          },
           sessions: [],
         }),
       },
       eventLog: {
-        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+        createMany: async ({ data }: { data: unknown[] }) => ({
+          count: data.length,
+        }),
       },
       examSession: {
         create: async () => ({ id: 'x2' }),
@@ -84,17 +126,21 @@ describe('Sessions d\'examen (e2e)', () => {
       .set('X-Session-Token', sessionToken);
 
   it('refuse un signal de présence sans connexion', () => {
-    return request(app.getHttpServer()).post('/sessions/x1/heartbeat').expect(401);
+    return request(app.getHttpServer())
+      .post('/sessions/x1/heartbeat')
+      .expect(401);
   });
 
   const start = (token: string) =>
-    request(app.getHttpServer()).post('/exams/e1/sessions').set('Authorization', `Bearer ${token}`);
+    request(app.getHttpServer())
+      .post('/exams/e1/sessions')
+      .set('Authorization', `Bearer ${token}`);
 
-  it('permet à un enseignant de tester l\'examen de sa classe', async () => {
+  it("permet à un enseignant de tester l'examen de sa classe", async () => {
     await start(await tokenFor('teacher@example.edu')).expect(201);
   });
 
-  it('refuse l\'enseignant d\'une autre classe', async () => {
+  it("refuse l'enseignant d'une autre classe", async () => {
     await start(await tokenFor('other@example.edu')).expect(403);
   });
 
@@ -115,8 +161,11 @@ describe('Sessions d\'examen (e2e)', () => {
       .send({ events: [{ timestamp: new Date().toISOString(), ...event }] });
   };
 
-  it('accepte un lot d\'événements valide', async () => {
-    const response = await sendLogs({ type: 'app_launch', detail: { processName: 'a.exe' } });
+  it("accepte un lot d'événements valide", async () => {
+    const response = await sendLogs({
+      type: 'app_launch',
+      detail: { processName: 'a.exe' },
+    });
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({ count: 1 });
@@ -124,13 +173,21 @@ describe('Sessions d\'examen (e2e)', () => {
 
   it.each([
     ['un type inconnu', { type: 'autre', detail: {} }],
-    ['un détail incomplet', { type: 'app_focus', detail: { processName: 'a.exe' } }],
-    ['un champ en trop', { type: 'app_launch', detail: { processName: 'a.exe', autre: 'x' } }],
-    ['un champ inconnu', { type: 'app_launch', detail: { processName: 'a.exe' }, autre: 'x' }],
+    [
+      'un détail incomplet',
+      { type: 'app_focus', detail: { processName: 'a.exe' } },
+    ],
+    [
+      'un champ en trop',
+      { type: 'app_launch', detail: { processName: 'a.exe', autre: 'x' } },
+    ],
+    [
+      'un champ inconnu',
+      { type: 'app_launch', detail: { processName: 'a.exe' }, autre: 'x' },
+    ],
   ])('refuse un événement avec %s', async (_, event) => {
     const response = await sendLogs(event);
 
     expect(response.status).toBe(400);
   });
-
 });

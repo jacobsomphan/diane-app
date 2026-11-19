@@ -7,6 +7,6 @@ import { ReportsService } from './reports.service';
 @Module({
   imports: [PrismaModule],
   controllers: [ReportsController],
-  providers: [ReportsService, LogRetentionService]
+  providers: [ReportsService, LogRetentionService],
 })
 export class ReportsModule {}
