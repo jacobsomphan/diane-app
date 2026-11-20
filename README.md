@@ -1,114 +1,228 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Diane
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Diane est un logiciel de surveillance d'examen. Ce dépôt ne contient que son serveur, qui gère les comptes, les classes, les examens, les sessions d'examen et les journaux d'activité des étudiants.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Une page de test permet d'essayer le serveur Diane sans ce client.
 
-## Description
+## Fonctionnalités de Diane
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Connexion avec un jeton JWT et rôles étudiant et enseignant
+- Consultation des classes, des examens disponibles et de leur configuration (sites bloqués, applications autorisées)
+- Sessions d'examen : démarrage, signal de présence, fin et reprise après une interruption
+- Fermeture automatique à la fin du temps, avec un avis envoyé au client Diane par Socket.io
+- Réception des journaux d'événements et suppression automatique des anciens journaux
+- Rapport d'examen et détail des événements pour l'enseignant
+- Gestion des étudiants, des classes, des inscriptions, des examens et de leur configuration
 
-## Project setup
+## Technologies
+
+| Technologie | Utilisation |
+|---|---|
+| [NestJS 12](https://docs.nestjs.com/) | Cadre du serveur Diane (Node.js et TypeScript) |
+| [PostgreSQL](https://www.postgresql.org/docs/) | Base de données |
+| [Prisma 7](https://www.prisma.io/docs) | Accès à la base de données et migrations, avec l'adaptateur `pg` |
+| [Passport](https://docs.nestjs.com/recipes/passport) et [JWT](https://docs.nestjs.com/security/authentication) | Authentification |
+| [bcrypt](https://github.com/kelektiv/node.bcrypt.js) | Hachage des mots de passe |
+| [class-validator](https://github.com/typestack/class-validator) | Validation des requêtes |
+| [Socket.io](https://socket.io/docs/v4/) | Avis envoyés par le serveur Diane au client Diane |
+| [@nestjs/schedule](https://docs.nestjs.com/techniques/task-scheduling) | Tâches périodiques |
+| [Jest](https://jestjs.io/docs/getting-started) et [Supertest](https://github.com/forwardemail/supertest) | Tests |
+
+## Installation de Diane
+
+### Prérequis
+
+- Node.js 24.9 ou plus récent (testé avec la version 24.13)
+- PostgreSQL, démarré (testé avec la version 18)
+- Git
+
+### Étapes
+
+1. Cloner le dépôt et ouvrir son dossier dans un terminal.
+
+2. Installer les dépendances :
+
+   ```bash
+   npm ci
+   ```
+
+
+3. Copier le fichier `.env.example` sous le nom `.env`, puis adapter les valeurs :
+
+   | Variable | Rôle |
+   |---|---|
+   | `DATABASE_URL` | Adresse de la base de données PostgreSQL, avec l'utilisateur et le mot de passe. Créer d'abord une base de données vide. |
+   | `JWT_SECRET` | Longue chaîne aléatoire qui signe les jetons. Le serveur Diane ne démarre pas sans elle. |
+   | `LOG_RETENTION_DAYS` | Nombre de jours de conservation des journaux (90 par défaut). |
+
+4. Générer le client Prisma (dans `src/generated/prisma`) :
+
+   ```bash
+   npx prisma generate
+   ```
+
+5. Créer les tables :
+
+   ```bash
+   npx prisma migrate deploy
+   ```
+
+6. Ajouter les données de démonstration :
+
+   ```bash
+   npx prisma db seed
+   ```
+
+   > **Attention :** cette commande efface toutes les données de la base avant d'ajouter les données de démonstration. On peut donc relancer la commande afin de réinitialiser notre BD.
+
+7. Démarrer le serveur Diane :
+
+   ```bash
+   npm run start:dev
+   ```
+
+   Le serveur Diane répond à l'adresse `http://localhost:3000`.
+
+## Comptes de démonstration de Diane
+
+Tous les comptes ont le mot de passe `password123`.
+
+| Rôle | Courriel |
+|---|---|
+| Enseignant | `prof.dupont@example.edu`, `prof.tremblay@example.edu` |
+| Étudiant | `student0@example.edu` à `student39@example.edu` |
+
+L'« Examen de démonstration » dure 2 minutes et permet 10 tentatives par étudiant.
+
+## Essayer Diane
+
+### Page de test de Diane
+
+Ouvrir `http://localhost:3000/test.html`. Cette page a été générée avec l'aide de l'IA pour permettre des essais visuels rapides. Elle n'est pas offerte lorsque `NODE_ENV` vaut `production`.
+
+Scénario de démonstration :
+
+1. Se connecter comme étudiant et choisir l'examen de démonstration.
+2. Commencer l'examen, puis simuler de l'activité avec les boutons.
+3. Attendre la fin du temps : le serveur Diane ferme la session.
+4. Se connecter comme enseignant et consulter le rapport du même examen.
+
+### Fichier `api.http`
+
+Le fichier `api.http` contient des requêtes et le code attendu pour chacune. Il s'utilise avec l'extension [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) de Visual Studio Code. Les requêtes doivent être envoyées dans l'ordre, car certaines utilisent la réponse d'une requête précédente.
+
+### Pour visualiser le contenu de la base de données
 
 ```bash
-$ npm install
+npx prisma studio
 ```
 
-## Compile and run the project
+## API de Diane
+
+Toutes les routes, sauf `GET /` et `POST /auth/login`, exigent l'en-tête `Authorization: Bearer <jeton>`.
+
+| Méthode et route | Accès | Description |
+|---|---|---|
+| `POST /auth/login` | Public | Connexion, retourne un jeton |
+| `GET /auth/profile` | Connecté | Profil de l'utilisateur |
+| `GET /classes` | Connecté | Ses classes |
+| `GET /classes/:classId/exams` | Membre de la classe | Examens (seulement ceux en cours pour un étudiant) |
+| `GET /exams/:examId/config` | Membre de la classe | Configuration d'un examen |
+| `POST /exams/:examId/sessions` | Membre de la classe | Démarre ou reprend une session |
+| `GET /sessions/current` | Connecté | Session en cours |
+| `POST /sessions/:sessionId/heartbeat` | Propriétaire de la session | Signal de présence |
+| `POST /sessions/:sessionId/logs` | Propriétaire de la session | Envoi d'un lot d'événements |
+| `POST /sessions/:sessionId/end` | Propriétaire de la session | Termine la session |
+| `GET /exams/:examId/report` | Enseignant de la classe | Rapport de l'examen |
+| `GET /sessions/:sessionId/logs` | Enseignant de la classe | Détail des événements |
+| `GET /students`, `GET /students/:id` | Enseignant | Consultation des étudiants |
+| `POST /students` | Enseignant | Ajout d'un étudiant |
+| `DELETE /students/:id` | Enseignant concerné | Suppression d'un étudiant |
+| `POST /classes` | Enseignant | Création d'une classe |
+| `POST /classes/:classId/students` | Enseignant de la classe | Inscription d'un étudiant (par courriel) |
+| `DELETE /classes/:classId/students/:studentId` | Enseignant de la classe | Retrait d'un étudiant |
+| `POST /exams` | Enseignant de la classe | Création d'un examen |
+| `PUT /exams/:examId/config` | Enseignant de la classe | Configuration d'un examen |
+
+## Règles principales
+
+- Le serveur Diane revérifie les droits à chaque demande : inscription, période de l'examen et tentatives restantes.
+- Un étudiant ne peut avoir qu'un examen en cours à la fois.
+- Une session se termine après la durée de l'examen ou à la date de fin de l'examen, selon la première échéance.
+- Un étudiant dont le poste s'arrête reprend la même session, sans temps ni tentative supplémentaire.
+- Un enseignant peut essayer les examens de ses classes en tout temps. Ces essais n'apparaissent pas dans les rapports.
+- Un enseignant ne peut pas supprimer un étudiant qui suit des cours, ou a un historique, avec un autre enseignant.
+
+## Pour le développement du client Diane
+
+Les routes d'une session exigent, en plus du jeton JWT, l'en-tête `X-Session-Token` avec la valeur `sessionToken` reçue au démarrage. Elles sont `heartbeat`, `end` et l'envoi des journaux.
+
+**Signal de présence:** la spécification ne fixe pas d'intervalle. Il reste à le définir dans le client Diane. L'intervalle de 10 secondes de la page de test sert uniquement aux essais.
+
+**Fin du temps:** le client Diane se connecte à Socket.io avec `auth: { token: <jeton JWT> }` et reçoit l'événement `session:expired` (`sessionId`, `end_time`). Le serveur Diane vérifie les sessions expirées toutes les 5 secondes.
+
+**Événements:** `POST /sessions/:sessionId/logs` accepte de 1 à 100 événements, jusqu'à une minute après la fin de la session.
+
+```json
+{
+  "events": [
+    {
+      "type": "app_focus",
+      "timestamp": "2026-11-18T14:00:00.000Z",
+      "detail": { "processName": "vscode.exe", "durationSeconds": 45 }
+    }
+  ]
+}
+```
+
+| Type | Champs de `detail` |
+|---|---|
+| `app_focus` | `processName`, `durationSeconds` |
+| `app_launch` | `processName` |
+| `blocked_site_attempt` | `url`, `browser` |
+
+**Note:**Une application est considérée comme suspecte si son nom de processus ne correspond à aucune application autorisée (sans tenir compte des majuscules, des espaces et de l'extension).
+
+## Vie privée
+
+La Loi 25 du Québec encadre la collecte et la conservation des renseignements personnels. Voici ce que fait le serveur Diane actuellement.
+
+| Question | Réponse |
+|---|---|
+| Données recueillies | Nom et courriel, mot de passe (haché), heures des sessions et journaux d'activité (applications utilisées, sites bloqués visités) |
+| Accès aux journaux et aux rapports | Seulement les enseignants de la classe de l'examen. Un étudiant ne peut pas les consulter. |
+| Accès à la liste des étudiants | Tous les enseignants voient le nom, le courriel et les classes de chaque étudiant. |
+| Conservation des journaux | Supprimés automatiquement 90 jours après la fin de la session (`LOG_RETENTION_DAYS`) |
+| Conservation des comptes et des sessions | Jusqu'à la suppression du compte, qui efface aussi ses sessions et ses journaux |
+
+La durée de 90 jours est provisoire et reste à confirmer. Cette section décrit le fonctionnement du serveur Diane et ne constitue pas une vérification de conformité à la loi.
+
+## Tests
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm test          # tests unitaires
+npm run test:e2e  # tests de bout en bout
 ```
 
-## Run tests
+- Les tests unitaires (`*.spec.ts`, à côté du code) n'utilisent pas de base de données.
+- Les tests de bout en bout (`test/*.e2e-spec.ts`) envoient des requêtes au serveur Diane avec une fausse base de données. Seul `app.e2e-spec.ts` se connecte à la vraie base.
+- Utiliser ces commandes plutôt que `npx jest` : NestJS 12 utilise les modules ES, ce qui exige l'option `--experimental-vm-modules`.
 
-```bash
-# unit tests
-$ npm run test
+## Particularités techniques
 
-# e2e tests
-$ npm run test:e2e
+- Prisma 7 est configuré dans `prisma7.config.ts`. Le client Prisma généré n'est pas versionné : il faut exécuter `npx prisma generate` après un clonage et après chaque modification du schéma.
+- Prisma 7 se connecte à PostgreSQL par un adaptateur (`@prisma/adapter-pg`).
+- L'authentification, les rôles et la validation sont appliqués à toutes les routes par des gardes et un tube (pipe) globaux. Les décorateurs `@Public()` et `@Roles()` ajustent l'accès.
 
-# test coverage
-$ npm run test:cov
-```
+## Limites connues et travail restant
 
-## Deployment
+- Le nombre de tentatives de connexion n'est pas limité.
+- Le nom réel d'un processus peut différer du nom de l'application (VS Code s'exécute sous `Code.exe`). Le client Diane et le serveur Diane devront convenir des noms.
+- La durée de conservation des journaux (Loi 25) reste à confirmer.
+- La liste des étudiants et les rapports sont retournés au complet, sans pagination.
+- Le serveur Diane n'a pas été testé sous une forte charge.
+- Une classe et un examen ne peuvent pas être modifiés ou supprimés par l'API (seule la configuration d'un examen se modifie).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Rédaction
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Ce README, qui résume le projet, a été rédigé avec l'aide de l'IA.
