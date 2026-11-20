@@ -10,19 +10,19 @@ Les images ci-dessous montrent la page de test avec les données de démonstrati
 
 ### Connexion
 
-![Écran de connexion avec les onglets Étudiant et Enseignant](docs/images/connexion.png)
+![Écran de connexion avec les onglets Étudiant et Enseignant](server/docs/images/connexion.png)
 
 ### Examen en cours (étudiant)
 
-![Examen de démonstration en cours, avec le compte à rebours](docs/images/session.png)
+![Examen de démonstration en cours, avec le compte à rebours](server/docs/images/session.png)
 
 ### Rapport d'examen (enseignant)
 
-![Rapport d'examen avec le détail des événements d'un étudiant](docs/images/rapport.png)
+![Rapport d'examen avec le détail des événements d'un étudiant](server/docs/images/rapport.png)
 
 ### Gestion des classes et des examens (enseignant)
 
-![Formulaires de gestion des classes, des étudiants et des examens](docs/images/gestion.png)
+![Formulaires de gestion des classes, des étudiants et des examens](server/docs/images/gestion.png)
 
 ## Fonctionnalités de Diane
 
