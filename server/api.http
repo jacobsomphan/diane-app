@@ -1,0 +1,319 @@
+### 1. Vérifier que le serveur répond. Résultat attendu du test : 200
+GET http://localhost:3000/
+Accept: application/json
+
+###
+
+### 2. Voir les étudiants sans être connecté. Résultat attendu du test : 401
+GET http://localhost:3000/students
+Accept: application/json
+
+###
+
+### 3. Connexion comme étudiant. Résultat attendu du test : 200
+# @name loginStudent
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "student0@example.edu",
+  "password": "password123"
+}
+
+###
+
+### 4. Connexion comme enseignant. Résultat attendu du test : 200
+# @name loginTeacher
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "prof.dupont@example.edu",
+  "password": "password123"
+}
+
+###
+
+### 5. Voir son profil. Résultat attendu du test : 200
+GET http://localhost:3000/auth/profile
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+Accept: application/json
+
+###
+
+### 6. Voir tous les étudiants (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/students
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Accept: application/json
+
+###
+
+### 7. Voir un seul étudiant (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/students/{{loginStudent.response.body.$.user.id}}
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 8. Ajouter un nouvel étudiant. Résultat attendu du test : 201
+# @name nouvelEtudiant
+POST http://localhost:3000/students
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Jean Tremblay",
+  "email": "jean.tremblay.{{$timestamp}}@example.edu",
+  "password": "securepassword456"
+}
+
+###
+
+### 9. Ajouter un étudiant qui existe déjà. Résultat attendu du test : 409
+POST http://localhost:3000/students
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Alice Smith",
+  "email": "student0@example.edu",
+  "password": "securepassword456"
+}
+
+###
+
+### 10. Supprimer l'étudiant créé à la requête 8. Résultat attendu du test : 200
+DELETE http://localhost:3000/students/{{nouvelEtudiant.response.body.$.id}}
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 11. Voir ses classes (étudiant). Résultat attendu du test : 200
+# @name mesClasses
+GET http://localhost:3000/classes
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 12. Voir les examens en cours d'une classe (étudiant). Résultat attendu du test : 200
+# @name examensEtudiant
+GET http://localhost:3000/classes/{{mesClasses.response.body.$[1].id}}/exams
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 13. Voir la configuration de l'examen de démonstration (étudiant). Résultat attendu du test : 200
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/config
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 14. Voir tous les examens de la classe (enseignant). Résultat attendu du test : 200
+# @name examensEnseignant
+GET http://localhost:3000/classes/{{mesClasses.response.body.$[1].id}}/exams
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 15. Voir la configuration d'un examen pas encore commencé (étudiant). Résultat attendu du test : 403
+GET http://localhost:3000/exams/{{examensEnseignant.response.body.$[1].id}}/config
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 16. Commencer l'examen de démonstration (étudiant). Résultat attendu du test : 201
+# @name session
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 17. Envoyer un signal de présence. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 18. Envoyer un signal avec un mauvais jeton de session. Résultat attendu du test : 403
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: mauvais-jeton
+
+###
+
+### 19. Terminer l'examen. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 20. Envoyer un signal après la fin. Résultat attendu du test : 409
+POST http://localhost:3000/sessions/{{session.response.body.$.sessionId}}/heartbeat
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{session.response.body.$.sessionToken}}
+
+###
+
+### 21. Tester l'examen (enseignant). Résultat attendu du test : 201
+# @name sessionEnseignant
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 22. Terminer le test de l'enseignant. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{sessionEnseignant.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+X-Session-Token: {{sessionEnseignant.response.body.$.sessionToken}}
+
+###
+
+### 23. Commencer une session pour envoyer des journaux (étudiant). Résultat attendu du test : 201
+# @name sessionJournaux
+POST http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/sessions
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 24. Envoyer un lot d'événements. Résultat attendu du test : 201
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+Content-Type: application/json
+
+{
+  "events": [
+    { "type": "app_focus", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "processName": "vscode.exe", "durationSeconds": 45 } },
+    { "type": "app_launch", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "processName": "discord.exe" } },
+    { "type": "blocked_site_attempt", "timestamp": "2026-11-18T14:00:00.000Z", "detail": { "url": "chatgpt.com", "browser": "Chrome" } }
+  ]
+}
+
+###
+
+### 25. Envoyer un événement incomplet. Résultat attendu du test : 400
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+Content-Type: application/json
+
+{
+  "events": [
+    { "type": "app_launch", "timestamp": "2026-11-18T14:00:00.000Z", "detail": {} }
+  ]
+}
+
+###
+
+### 26. Terminer la session. Résultat attendu du test : 200
+POST http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/end
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+X-Session-Token: {{sessionJournaux.response.body.$.sessionToken}}
+
+###
+
+### 27. Voir le rapport de l'examen (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/report
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 28. Voir le détail des journaux d'une session (enseignant). Résultat attendu du test : 200
+GET http://localhost:3000/sessions/{{sessionJournaux.response.body.$.sessionId}}/logs
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 29. Voir le rapport en tant qu'étudiant. Résultat attendu du test : 403
+GET http://localhost:3000/exams/{{examensEtudiant.response.body.$[0].id}}/report
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+
+###
+
+### 30. Créer une classe (enseignant). Résultat attendu du test : 201
+# @name nouvelleClasse
+POST http://localhost:3000/classes
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Zone de test",
+  "term_session": "Hiver 2027"
+}
+
+###
+
+### 31. Créer une classe en tant qu'étudiant. Résultat attendu du test : 403
+POST http://localhost:3000/classes
+Authorization: Bearer {{loginStudent.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "name": "Zone de test",
+  "term_session": "Hiver 2027"
+}
+
+###
+
+### 32. Inscrire un étudiant à la classe. Résultat attendu du test : 201
+# @name inscription
+POST http://localhost:3000/classes/{{nouvelleClasse.response.body.$.id}}/students
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "email": "student2@example.edu"
+}
+
+###
+
+### 33. Inscrire le même étudiant une deuxième fois. Résultat attendu du test : 409
+POST http://localhost:3000/classes/{{nouvelleClasse.response.body.$.id}}/students
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "email": "student2@example.edu"
+}
+
+###
+
+### 34. Créer un examen dans la classe. Résultat attendu du test : 201
+# @name nouvelExamen
+POST http://localhost:3000/exams
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "class_id": "{{nouvelleClasse.response.body.$.id}}",
+  "name": "Examen de test",
+  "start_date": "2026-11-01T09:00:00.000Z",
+  "end_date": "2030-01-01T12:00:00.000Z",
+  "duration_minutes": 60
+}
+
+###
+
+### 35. Définir la configuration de l'examen. Résultat attendu du test : 200
+PUT http://localhost:3000/exams/{{nouvelExamen.response.body.$.id}}/config
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "blocked_sites": ["chatgpt.com"],
+  "allowed_apps": ["VS Code"],
+  "server_exception_url": "http://localhost:3000"
+}
+
+###
+
+### 36. Supprimer un étudiant d'un autre enseignant. Résultat attendu du test : 403
+DELETE http://localhost:3000/students/{{inscription.response.body.$.student.id}}
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}
+
+###
+
+### 37. Retirer l'étudiant de la classe. Résultat attendu du test : 200
+DELETE http://localhost:3000/classes/{{nouvelleClasse.response.body.$.id}}/students/{{inscription.response.body.$.student.id}}
+Authorization: Bearer {{loginTeacher.response.body.$.access_token}}

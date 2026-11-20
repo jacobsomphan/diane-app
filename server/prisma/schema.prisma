@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+
+  @@map("role")
+}
+
+model User {
+  id         String        @id @default(uuid())
+  name       String
+  email      String        @unique
+  password   String
+  role       Role          @default(STUDENT)
+
+  classes    Class[]       @relation("user_class")
+  sessions   ExamSession[]
+
+  @@map("users")
+}
+
+model Class {
+  id               String    @id @default(uuid())
+  name             String
+  term_session     String
+
+  students         User[]    @relation("user_class")
+  exams            Exam[]
+
+  @@map("class")
+}
+
+model Exam {
+  id                 String             @id @default(uuid())
+  name               String
+  start_date         DateTime
+  end_date           DateTime
+  duration_minutes   Int
+  allowed_attempts   Int                @default(1)
+
+  class_id           String
+  class              Class              @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  configuration      ExamConfiguration?
+  sessions           ExamSession[]
+
+  @@map("exam")
+}
+
+model ExamConfiguration {
+  id                   String @id @default(uuid())
+  blocked_sites        Json
+  allowed_apps         Json
+  server_exception_url String
+
+  exam_id              String @unique
+  exam                 Exam   @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+
+  @@map("exam_configuration")
+}
+
+enum SessionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("session_status")
+}
+
+model ExamSession {
+  id                String        @id @default(uuid())
+  status            SessionStatus @default(NOT_STARTED)
+  start_time        DateTime?
+  end_time          DateTime?
+  last_heartbeat    DateTime?
+  expected_end_time DateTime?
+  session_token     String?
+
+  exam_id           String
+  exam              Exam          @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student_id        String
+  student           User          @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  logs              EventLog[]
+
+  @@map("exam_session")
+}
+
+model EventLog {
+  id         String      @id @default(uuid())
+  timestamp  DateTime    @default(now())
+  type       String
+  detail     Json
+
+  session_id String
+  session    ExamSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([session_id, timestamp])
+  @@map("event_log")
+}
