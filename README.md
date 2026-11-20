@@ -4,6 +4,26 @@ Diane est un logiciel de surveillance d'examen. Ce dépôt ne contient que son s
 
 Une page de test permet d'essayer le serveur Diane sans ce client.
 
+## Aperçu de Diane
+
+Les images ci-dessous montrent la page de test avec les données de démonstration.
+
+### Connexion
+
+![Écran de connexion avec les onglets Étudiant et Enseignant](docs/images/connexion.png)
+
+### Examen en cours (étudiant)
+
+![Examen de démonstration en cours, avec le compte à rebours](docs/images/session.png)
+
+### Rapport d'examen (enseignant)
+
+![Rapport d'examen avec le détail des événements d'un étudiant](docs/images/rapport.png)
+
+### Gestion des classes et des examens (enseignant)
+
+![Formulaires de gestion des classes, des étudiants et des examens](docs/images/gestion.png)
+
 ## Fonctionnalités de Diane
 
 - Connexion avec un jeton JWT et rôles étudiant et enseignant
